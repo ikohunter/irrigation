@@ -331,24 +331,38 @@ export default function KalibrasiEnginePage() {
 <title>Laporan Kalibrasi Irigasi - ${r.engine.kodeUnit}</title>
 <style>
   @page { size: A4 portrait; margin: 10mm; }
-  body { font-family: Arial, Helvetica, sans-serif; color: #111827; font-size: 10px; margin: 0; padding: 14px; }
+  html, body { background: #e5e7eb; margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; color: #111827; font-size: 9.5px; }
+  .no-print { width: 210mm; max-width: calc(100% - 24px); margin: 12px auto 0; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .no-print-btn { background: #145E2E; color: #fff; border: none; border-radius: 6px; padding: 7px 14px; font-size: 11px; font-weight: bold; cursor: pointer; }
+  .sheet { width: 210mm; min-height: 297mm; margin: 10px auto 20px; background: #ffffff; padding: 10mm; box-sizing: border-box; box-shadow: 0 4px 20px rgba(0,0,0,0.12); }
   table { border-collapse: collapse; width: 100%; }
-  .header-table td { border: 1px solid #374151; padding: 6px 8px; vertical-align: middle; }
-  .section-grid { display: grid; grid-template-columns: 1.15fr 0.9fr 1.1fr; gap: 10px; margin-top: 10px; }
-  .info-box table td { padding: 2px 4px; border-bottom: 1px solid #d1d5db; font-size: 9.5px; }
-  .info-title { font-weight: bold; font-size: 10.5px; border-bottom: 2px solid #145E2E; padding-bottom: 3px; margin-bottom: 4px; color: #145E2E; }
-  .data-table th, .data-table td { border: 1px solid #374151; padding: 3px 5px; font-size: 9.5px; }
+  .header-table td { border: 1px solid #374151; padding: 5px 7px; vertical-align: middle; }
+  .section-grid { display: grid; grid-template-columns: 1.15fr 0.9fr 1.1fr; gap: 8px; margin-top: 8px; }
+  .info-box table td { padding: 2px 4px; border-bottom: 1px solid #d1d5db; font-size: 9px; }
+  .info-title { font-weight: bold; font-size: 10px; border-bottom: 2px solid #145E2E; padding-bottom: 2px; margin-bottom: 3px; color: #145E2E; }
+  .data-table th, .data-table td { border: 1px solid #374151; padding: 3px 4px; font-size: 9px; }
   .data-table th { background: #145E2E; color: #ffffff; text-align: center; }
+  .summary-table th, .summary-table td { border: 1px solid #374151; padding: 2.5px 2px; font-size: 7.5px; line-height: 1.25; }
+  .summary-table th { background: #145E2E; color: #ffffff; text-align: center; }
   .num { text-align: right; font-variant-numeric: tabular-nums; }
-  .calc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
-  .calc-box { border: 1px solid #374151; padding: 6px 8px; background: #f8faf8; font-size: 9.5px; }
-  .summary-title { text-align: center; font-weight: bold; font-size: 11px; margin: 12px 0 4px; padding: 4px; border: 1px solid #374151; background: #e8f5e9; color: #145E2E; }
-  .ttd-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 18px; text-align: center; font-size: 9.5px; }
-  .ttd-space { height: 48px; }
-  @media print { body { padding: 0; } }
+  .calc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .calc-box { border: 1px solid #374151; padding: 5px 7px; background: #f8faf8; font-size: 9px; }
+  .summary-title { text-align: center; font-weight: bold; font-size: 10.5px; margin: 10px 0 4px; padding: 3px; border: 1px solid #374151; background: #e8f5e9; color: #145E2E; }
+  .ttd-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 14px; text-align: center; font-size: 9px; }
+  .ttd-space { height: 42px; }
+  @media print {
+    html, body { background: #ffffff; }
+    .no-print { display: none !important; }
+    .sheet { width: 100%; min-height: auto; margin: 0; padding: 0; box-shadow: none; }
+  }
 </style>
 </head>
 <body>
+  <div class="no-print">
+    <span style="font-size:11px;font-weight:bold;color:#145E2E;">Pratinjau Cetak A4 Vertikal (Portrait) &bull; F/FS/OFS/C.0</span>
+    <button type="button" class="no-print-btn" onclick="window.print()">Cetak / Simpan PDF (A4 Vertikal)</button>
+  </div>
+  <div class="sheet">
   <table class="header-table">
     <tr>
       <td style="width: 28%;">
@@ -465,7 +479,7 @@ export default function KalibrasiEnginePage() {
   </div>
 
   <div class="summary-title">Summary Pengukuran Kalibrasi Irigasi</div>
-  <table class="data-table">
+  <table class="summary-table">
     <thead>
       <tr>
         <th>Tgl Kalibrasi</th>
@@ -533,6 +547,7 @@ export default function KalibrasiEnginePage() {
       </tr>
     </tbody>
   </table>
+  </div>
 </body>
 </html>`);
     win.document.close();
@@ -622,6 +637,9 @@ export default function KalibrasiEnginePage() {
                   String(r.solarPerJam ?? "-"),
                 ]),
                 fileName: "laporan-kalibrasi-irigasi-pg1",
+                orientation: "portrait",
+                docNo: "F/FS/OFS/C.0",
+                rev: "0",
               })
             }
             className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#E3EBE3] bg-white px-3 py-2 text-xs font-semibold cursor-pointer"
