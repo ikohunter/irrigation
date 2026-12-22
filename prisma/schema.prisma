@@ -1,0 +1,612 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ==========================================
+// 1. AUTHENTICATION, ROLES & AUDIT LOGS
+// ==========================================
+
+model Role {
+  id          Int       @id @default(autoincrement())
+  name        String    @unique @db.VarChar(50) // "ADMIN", "USER"
+  description String?   @db.VarChar(255)
+  users       User[]
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  @@map("roles")
+}
+
+model User {
+  id                 Int               @id @default(autoincrement())
+  username           String            @unique @db.VarChar(50)
+  email              String            @unique @db.VarChar(100)
+  name               String            @db.VarChar(100)
+  passwordHash       String            @map("password_hash") @db.VarChar(255)
+  jabatan            String?           @db.VarChar(100)
+  roleId             Int               @map("role_id")
+  role               Role              @relation(fields: [roleId], references: [id])
+  wilayahId          Int?              @map("wilayah_id")
+  wilayah            Wilayah?          @relation(fields: [wilayahId], references: [id])
+  isActive           Boolean           @default(true) @map("is_active")
+  lastLoginAt        DateTime?         @map("last_login_at")
+  deletedAt          DateTime?         @map("deleted_at")
+  createdAt          DateTime          @default(now()) @map("created_at")
+  updatedAt          DateTime          @updatedAt @map("updated_at")
+
+  inspeksiList       Inspeksi[]
+  serahTerimaCreated SerahTerima[]
+  movingPipaCreated  MovingPipa[]
+  activityLogs       ActivityLog[]
+
+  @@index([roleId])
+  @@index([wilayahId])
+  @@index([deletedAt])
+  @@map("users")
+}
+
+model ActivityLog {
+  id         Int      @id @default(autoincrement())
+  userId     Int?     @map("user_id")
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action     String   @db.VarChar(50) // CREATE, UPDATE, DELETE, EXPORT, IMPORT, LOGIN
+  module     String   @db.VarChar(80)
+  entityId   String?  @map("entity_id") @db.VarChar(50)
+  details    String?  @db.Text
+  ipAddress  String?  @map("ip_address") @db.VarChar(64)
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@index([module])
+  @@index([createdAt])
+  @@map("activity_logs")
+}
+
+// ==========================================
+// 2. MASTER WILAYAH
+// ==========================================
+
+model Wilayah {
+  id                 Int                 @id @default(autoincrement())
+  kode               String              @unique @db.VarChar(30)
+  nama               String              @db.VarChar(100)
+  estate             String              @default("Estate PG 1") @db.VarChar(80)
+  luasHa             Decimal?            @map("luas_ha") @db.Decimal(10, 2)
+  keterangan         String?             @db.Text
+  deletedAt          DateTime?           @map("deleted_at")
+  createdAt          DateTime            @default(now()) @map("created_at")
+  updatedAt          DateTime            @updatedAt @map("updated_at")
+
+  users              User[]
+  engines            Engine[]
+  irrigators         Irrigator[]
+  pipas              Pipa[]
+  sumberAirs         SumberAir[]
+  realisasiList      RealisasiIrigasi[]
+  serahTerimaAsal    SerahTerima[]       @relation("SerahTerimaAsal")
+  serahTerimaTujuan  SerahTerima[]       @relation("SerahTerimaTujuan")
+  movingPipaAsal     MovingPipa[]        @relation("MovingPipaAsal")
+  movingPipaTujuan   MovingPipa[]        @relation("MovingPipaTujuan")
+  inspeksiList       Inspeksi[]
+  biayaList          BiayaOperasional[]
+  maintenanceList    Maintenance[]
+  kalibrasiEngines   KalibrasiEngine[]
+
+  @@index([deletedAt])
+  @@map("wilayah")
+}
+
+// ==========================================
+// 3. INVENTARISASI UNIT (ENGINE, IRRIGATOR, PIPA)
+// ==========================================
+
+model Engine {
+  id                 Int                 @id @default(autoincrement())
+  kodeUnit           String              @unique @map("kode_unit") @db.VarChar(50)
+  nomorIdentitas     String?             @map("nomor_identitas") @db.VarChar(80)
+  merek              String              @db.VarChar(80)
+  tipe               String              @db.VarChar(80) // DEC, DED, DEM, IBN, SPC, SPE, SPM
+  nomorSeri          String?             @map("nomor_seri") @db.VarChar(100)
+  dayaHp             Decimal?            @map("daya_hp") @db.Decimal(8, 2)
+  tahunPerolehan     Int?                @map("tahun_perolehan")
+  sumberAir          String?             @map("sumber_air") @db.VarChar(40) // Deep Well, Reservoir
+  kalibrasi          String?             @default("Belum") @db.VarChar(20) // Sudah, Belum
+  kapasitasTangki    Decimal?            @map("kapasitas_tangki") @db.Decimal(12, 3)
+  grade              String?             @default("Good") @db.VarChar(20) // Good, Average, Poor
+  rpm                String?             @default("Normal") @db.VarChar(30)
+  hm                 String?             @default("Normal") @db.VarChar(30)
+  thermalIndicator   String?             @default("Normal") @map("thermal_indicator") @db.VarChar(30)
+  ampereCharge       String?             @default("Normal") @map("ampere_charge") @db.VarChar(30)
+  wilayahId          Int                 @map("wilayah_id")
+  wilayah            Wilayah             @relation(fields: [wilayahId], references: [id])
+  kondisi            String              @default("Ready") @db.VarChar(40) // Ready, Perbaikan, Dipinjam, FADA
+  statusKetersediaan String              @default("Ready") @map("status_ketersediaan") @db.VarChar(40)
+  fotoUrl            String?             @map("foto_url") @db.VarChar(255)
+  catatan            String?             @db.Text
+  deletedAt          DateTime?           @map("deleted_at")
+  createdAt          DateTime            @default(now()) @map("created_at")
+  updatedAt          DateTime            @updatedAt @map("updated_at")
+
+  penggunaanSolar    PenggunaanSolar[]
+  earlyWarnings      EarlyWarning[]
+  inspeksiList       Inspeksi[]
+  kalibrasiList      Kalibrasi[]
+  kalibrasiTangki    KalibrasiTangki?
+  kalibrasiEngines   KalibrasiEngine[]
+  maintenanceList    Maintenance[]
+  biayaList          BiayaOperasional[]
+  realisasiList      RealisasiIrigasi[]
+
+  @@index([wilayahId])
+  @@index([kondisi])
+  @@index([statusKetersediaan])
+  @@index([deletedAt])
+  @@map("engine")
+}
+
+model Irrigator {
+  id                 Int                 @id @default(autoincrement())
+  kodeUnit           String              @unique @map("kode_unit") @db.VarChar(50)
+  namaUnit           String              @map("nama_unit") @db.VarChar(100)
+  merek              String?             @db.VarChar(80)
+  tipe               String              @db.VarChar(80) // BTI, ITI
+  tahunPerolehan     Int?                @map("tahun_perolehan")
+  spesifikasi        String?             @db.Text
+  kapasitas          String?             @db.VarChar(80)
+  panjangPe          String?             @map("panjang_pe") @db.VarChar(40)
+  kecepatanMaksimal  String?             @map("kecepatan_maksimal") @db.VarChar(40)
+  grade              String?             @default("Good") @db.VarChar(20) // Good, Average, Poor
+  pressureGauge      String?             @default("Normal") @map("pressure_gauge") @db.VarChar(30)
+  speedController    String?             @default("Normal") @map("speed_controller") @db.VarChar(30)
+  wilayahId          Int                 @map("wilayah_id")
+  wilayah            Wilayah             @relation(fields: [wilayahId], references: [id])
+  lokasiOperasional  String?             @map("lokasi_operasional") @db.VarChar(150)
+  kondisi            String              @default("Ready") @db.VarChar(40) // Ready, Perbaikan, Dipinjam, FADA
+  statusPenggunaan   String              @default("Ready") @map("status_penggunaan") @db.VarChar(40)
+  fotoUrl            String?             @map("foto_url") @db.VarChar(255)
+  catatan            String?             @db.Text
+  deletedAt          DateTime?           @map("deleted_at")
+  createdAt          DateTime            @default(now()) @map("created_at")
+  updatedAt          DateTime            @updatedAt @map("updated_at")
+
+  earlyWarnings      EarlyWarning[]
+  inspeksiList       Inspeksi[]
+  kalibrasiList      Kalibrasi[]
+  kalibrasiEngines   KalibrasiEngine[]
+  maintenanceList    Maintenance[]
+  biayaList          BiayaOperasional[]
+  realisasiList      RealisasiIrigasi[]
+
+  @@index([wilayahId])
+  @@index([kondisi])
+  @@index([statusPenggunaan])
+  @@index([deletedAt])
+  @@map("irrigators")
+}
+
+model Pipa {
+  id                 Int                 @id @default(autoincrement())
+  kodePipa           String              @unique @map("kode_pipa") @db.VarChar(50)
+  jenisPipa          String              @map("jenis_pipa") @db.VarChar(80) // Galvanis, HDPE, PE ROL EX IRRIGATOR
+  diameter           String              @db.VarChar(50)
+  panjangMeter       Decimal?            @map("panjang_meter") @db.Decimal(8, 2)
+  stok               Int                 @default(0) // Grand Total (good + average + poor + reject)
+  good               Int                 @default(0)
+  average            Int                 @default(0)
+  poor               Int                 @default(0)
+  reject             Int                 @default(0)
+  satuan             String              @default("Btg") @db.VarChar(30) // Btg, Meter
+  wilayahId          Int                 @map("wilayah_id")
+  wilayah            Wilayah             @relation(fields: [wilayahId], references: [id])
+  lokasiPenyimpanan  String?             @map("lokasi_penyimpanan") @db.VarChar(150)
+  kondisi            String              @default("Good") @db.VarChar(40)
+  fotoUrl            String?             @map("foto_url") @db.VarChar(255)
+  catatan            String?             @db.Text
+  deletedAt          DateTime?           @map("deleted_at")
+  createdAt          DateTime            @default(now()) @map("created_at")
+  updatedAt          DateTime            @updatedAt @map("updated_at")
+
+  detailMovingPipa   DetailMovingPipa[]
+
+  @@index([wilayahId])
+  @@index([jenisPipa])
+  @@index([kondisi])
+  @@index([deletedAt])
+  @@map("pipa")
+}
+
+// ==========================================
+// 4. SERAH TERIMA & MOVING PIPA
+// ==========================================
+
+model SerahTerima {
+  id                 Int                 @id @default(autoincrement())
+  nomorDokumen       String              @unique @map("nomor_dokumen") @db.VarChar(60)
+  tanggal            DateTime
+  jenisAset          String              @map("jenis_aset") @db.VarChar(40) // Engine, Irrigator, Aset Lainnya
+  wilayahAsalId      Int                 @map("wilayah_asal_id")
+  wilayahAsal        Wilayah             @relation("SerahTerimaAsal", fields: [wilayahAsalId], references: [id])
+  wilayahTujuanId    Int                 @map("wilayah_tujuan_id")
+  wilayahTujuan      Wilayah             @relation("SerahTerimaTujuan", fields: [wilayahTujuanId], references: [id])
+  pihakMenyerahkan   String              @map("pihak_menyerahkan") @db.VarChar(100)
+  pihakMenerima      String              @map("pihak_menerima") @db.VarChar(100)
+  status             String              @default("Selesai") @db.VarChar(40)
+  keterangan         String?             @db.Text
+  createdById        Int?                @map("created_by_id")
+  createdBy          User?               @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  deletedAt          DateTime?           @map("deleted_at")
+  createdAt          DateTime            @default(now()) @map("created_at")
+  updatedAt          DateTime            @updatedAt @map("updated_at")
+
+  details            DetailSerahTerima[]
+
+  @@index([tanggal])
+  @@index([wilayahAsalId])
+  @@index([wilayahTujuanId])
+  @@index([deletedAt])
+  @@map("serah_terima")
+}
+
+model DetailSerahTerima {
+  id                 Int                 @id @default(autoincrement())
+  serahTerimaId      Int                 @map("serah_terima_id")
+  serahTerima        SerahTerima         @relation(fields: [serahTerimaId], references: [id], onDelete: Cascade)
+  kategoriUnit       String              @map("kategori_unit") @db.VarChar(40) // Engine, Irrigator, Aset
+  referensiId        Int?                @map("referensi_id")
+  kodeUnit           String              @map("kode_unit") @db.VarChar(60)
+  namaAset           String              @map("nama_aset") @db.VarChar(150)
+  kondisiSaatSerah   String              @map("kondisi_saat_serah") @db.VarChar(50)
+  jumlah             Int                 @default(1)
+  catatan            String?             @db.Text
+  createdAt          DateTime            @default(now()) @map("created_at")
+
+  @@index([serahTerimaId])
+  @@map("detail_serah_terima")
+}
+
+model MovingPipa {
+  id                 Int                 @id @default(autoincrement())
+  nomorReferensi     String              @unique @map("nomor_referensi") @db.VarChar(60)
+  tanggal            DateTime
+  wilayahAsalId      Int                 @map("wilayah_asal_id")
+  wilayahAsal        Wilayah             @relation("MovingPipaAsal", fields: [wilayahAsalId], references: [id])
+  wilayahTujuanId    Int                 @map("wilayah_tujuan_id")
+  wilayahTujuan      Wilayah             @relation("MovingPipaTujuan", fields: [wilayahTujuanId], references: [id])
+  penanggungJawab    String              @map("penanggung_jawab") @db.VarChar(100)
+  status             String              @default("Selesai") @db.VarChar(40)
+  keterangan         String?             @db.Text
+  createdById        Int?                @map("created_by_id")
+  createdBy          User?               @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  deletedAt          DateTime?           @map("deleted_at")
+  createdAt          DateTime            @default(now()) @map("created_at")
+  updatedAt          DateTime            @updatedAt @map("updated_at")
+
+  details            DetailMovingPipa[]
+
+  @@index([tanggal])
+  @@index([wilayahAsalId])
+  @@index([wilayahTujuanId])
+  @@index([deletedAt])
+  @@map("moving_pipa")
+}
+
+model DetailMovingPipa {
+  id                 Int                 @id @default(autoincrement())
+  movingPipaId       Int                 @map("moving_pipa_id")
+  movingPipa         MovingPipa          @relation(fields: [movingPipaId], references: [id], onDelete: Cascade)
+  pipaId             Int                 @map("pipa_id")
+  pipa               Pipa                @relation(fields: [pipaId], references: [id])
+  jumlah             Int
+  kondisiPipa        String              @map("kondisi_pipa") @db.VarChar(40)
+  catatan            String?             @db.Text
+  createdAt          DateTime            @default(now()) @map("created_at")
+
+  @@index([movingPipaId])
+  @@index([pipaId])
+  @@map("detail_moving_pipa")
+}
+
+// ==========================================
+// 5. PORTAL INSPEKSI IRIGASI & KALIBRASI
+// ==========================================
+
+model SumberAir {
+  id                 Int                 @id @default(autoincrement())
+  kode               String              @unique @db.VarChar(50)
+  nama               String              @db.VarChar(120)
+  jenis              String              @db.VarChar(60) // Embung, Sungai, Sumur Bor, Waduk
+  wilayahId          Int                 @map("wilayah_id")
+  wilayah            Wilayah             @relation(fields: [wilayahId], references: [id])
+  kapasitasM3        Decimal?            @map("kapasitas_m3") @db.Decimal(12, 2)
+  kondisi            String              @default("Normal") @db.VarChar(40)
+  ketersediaanAir    String              @default("Cukup") @map("ketersediaan_air") @db.VarChar(40)
+  kondisiSaluran     String              @default("Baik") @map("kondisi_saluran") @db.VarChar(40)
+  fotoUrl            String?             @map("foto_url") @db.VarChar(255)
+  deletedAt          DateTime?           @map("deleted_at")
+  createdAt          DateTime            @default(now()) @map("created_at")
+  updatedAt          DateTime            @updatedAt @map("updated_at")
+
+  inspeksiList       Inspeksi[]
+
+  @@index([wilayahId])
+  @@index([deletedAt])
+  @@map("sumber_air")
+}
+
+model Inspeksi {
+  id                 Int                 @id @default(autoincrement())
+  nomorInspeksi      String              @unique @map("nomor_inspeksi") @db.VarChar(60)
+  tanggal            DateTime
+  kategori           String              @db.VarChar(40) // Engine, Irrigator, Sumber Air
+  wilayahId          Int                 @map("wilayah_id")
+  wilayah            Wilayah             @relation(fields: [wilayahId], references: [id])
+  engineId           Int?                @map("engine_id")
+  engine             Engine?             @relation(fields: [engineId], references: [id], onDelete: SetNull)
+  irrigatorId        Int?                @map("irrigator_id")
+  irrigator          Irrigator?          @relation(fields: [irrigatorId], references: [id], onDelete: SetNull)
+  sumberAirId        Int?                @map("sumber_air_id")
+  sumberAir          SumberAir?          @relation(fields: [sumberAirId], references: [id], onDelete: SetNull)
+  inspectorId        Int?                @map("inspector_id")
+  inspector          User?               @relation(fields: [inspectorId], references: [id], onDelete: SetNull)
+  inspectorName      String              @map("inspector_name") @db.VarChar(100)
+  hasilKeseluruhan   String              @map("hasil_keseluruhan") @db.VarChar(40) // Layak, Perlu Perhatian, Tidak Layak
+  catatanKerusakan   String?             @map("catatan_kerusakan") @db.Text
+  rekomendasi        String?             @db.Text
+  fotoUrl            String?             @map("foto_url") @db.VarChar(255)
+  jadwalBerikutnya   DateTime?           @map("jadwal_berikutnya")
+  approvalStatus     String              @default("Pending") @map("approval_status") @db.VarChar(30) // Pending, Approved, Rejected
+  approvedBy         String?             @map("approved_by") @db.VarChar(100)
+  approvedAt         DateTime?           @map("approved_at")
+  deletedAt          DateTime?           @map("deleted_at")
+  createdAt          DateTime            @default(now()) @map("created_at")
+  updatedAt          DateTime            @updatedAt @map("updated_at")
+
+  details            DetailInspeksi[]
+
+  @@index([tanggal])
+  @@index([kategori])
+  @@index([wilayahId])
+  @@index([hasilKeseluruhan])
+  @@index([deletedAt])
+  @@map("inspeksi")
+}
+
+model DetailInspeksi {
+  id                 Int                 @id @default(autoincrement())
+  inspeksiId         Int                 @map("inspeksi_id")
+  inspeksi           Inspeksi            @relation(fields: [inspeksiId], references: [id], onDelete: Cascade)
+  itemPeriksa        String              @map("item_periksa") @db.VarChar(120)
+  status             String              @db.VarChar(40) // Baik, Perlu Perhatian, Rusak
+  nilaiUkur          String?             @map("nilai_ukur") @db.VarChar(80)
+  catatan            String?             @db.Text
+  createdAt          DateTime            @default(now()) @map("created_at")
+
+  @@index([inspeksiId])
+  @@map("detail_inspeksi")
+}
+
+model Kalibrasi {
+  id                 Int                 @id @default(autoincrement())
+  nomorKalibrasi     String              @unique @map("nomor_kalibrasi") @db.VarChar(60)
+  tanggal            DateTime
+  kategoriUnit       String              @map("kategori_unit") @db.VarChar(40) // Engine, Irrigator
+  engineId           Int?                @map("engine_id")
+  engine             Engine?             @relation(fields: [engineId], references: [id], onDelete: SetNull)
+  irrigatorId        Int?                @map("irrigator_id")
+  irrigator          Irrigator?          @relation(fields: [irrigatorId], references: [id], onDelete: SetNull)
+  parameterUkur      String              @map("parameter_ukur") @db.VarChar(120)
+  nilaiStandar       String              @map("nilai_standar") @db.VarChar(80)
+  nilaiTerukur       String              @map("nilai_terukur") @db.VarChar(80)
+  status             String              @db.VarChar(40) // Lulus, Perlu Penyesuaian
+  petugas            String              @db.VarChar(100)
+  catatan            String?             @db.Text
+  deletedAt          DateTime?           @map("deleted_at")
+  createdAt          DateTime            @default(now()) @map("created_at")
+  updatedAt          DateTime            @updatedAt @map("updated_at")
+
+  @@index([tanggal])
+  @@index([deletedAt])
+  @@map("kalibrasi")
+}
+
+model KalibrasiTangki {
+  id                 Int                 @id @default(autoincrement())
+  engineId           Int                 @unique @map("engine_id")
+  engine             Engine              @relation(fields: [engineId], references: [id], onDelete: Cascade)
+  panjangTangki      Decimal             @map("panjang_tangki") @db.Decimal(8, 2)
+  lebarTangki        Decimal             @map("lebar_tangki") @db.Decimal(8, 2)
+  tinggiTangki       Decimal             @map("tinggi_tangki") @db.Decimal(8, 2)
+  totalVolume        Decimal             @map("total_volume") @db.Decimal(14, 3)
+  tanggalUpdate      DateTime            @default(now()) @map("tanggal_update")
+  username           String?             @db.VarChar(80)
+  createdAt          DateTime            @default(now()) @map("created_at")
+  updatedAt          DateTime            @updatedAt @map("updated_at")
+
+  @@map("kalibrasi_tangki")
+}
+
+model KalibrasiEngine {
+  id                 Int                 @id @default(autoincrement())
+  tanggalKalibrasi   DateTime            @map("tanggal_kalibrasi")
+  engineId           Int                 @map("engine_id")
+  engine             Engine              @relation(fields: [engineId], references: [id], onDelete: Cascade)
+  wilayahId          Int                 @map("wilayah_id")
+  wilayah            Wilayah             @relation(fields: [wilayahId], references: [id])
+  irrigatorId        Int?                @map("irrigator_id")
+  irrigator          Irrigator?          @relation(fields: [irrigatorId], references: [id], onDelete: SetNull)
+  sumberAir          String?             @map("sumber_air") @db.VarChar(40)
+  lokasiSumberAir    String?             @map("lokasi_sumber_air") @db.VarChar(120)
+  jumlahPipa         Int?                @map("jumlah_pipa")
+  pipaPeMeter        Decimal?            @map("pipa_pe_meter") @db.Decimal(8, 2)
+  kedalamanSumur     Decimal?            @map("kedalaman_sumur") @db.Decimal(8, 2)
+  jarakEngIrigator   Decimal?            @map("jarak_eng_irigator") @db.Decimal(8, 2)
+  jarakIrigatorGun   Decimal?            @map("jarak_irigator_gun") @db.Decimal(8, 2)
+  putaranEngineRpm   Int?                @map("putaran_engine_rpm")
+  speckPompa         String?             @map("speck_pompa") @db.VarChar(80)
+  tekananHoseBar     Decimal?            @map("tekanan_hose_bar") @db.Decimal(6, 2)
+  pressureNozzle     Decimal?            @map("pressure_nozzle") @db.Decimal(6, 2)
+  ukuranNozzleInch   String?             @map("ukuran_nozzle_inch") @db.VarChar(30)
+  lebarKiri          Decimal?            @map("lebar_kiri") @db.Decimal(6, 2)
+  lebarKanan         Decimal?            @map("lebar_kanan") @db.Decimal(6, 2)
+  flowMeter          String?             @map("flow_meter") @db.VarChar(60)
+  awal1              Decimal?            @db.Decimal(10, 2)
+  akhir1             Decimal?            @db.Decimal(10, 2)
+  waktu1             Decimal?            @db.Decimal(10, 2)
+  waktuTempuh1       Decimal?            @map("waktu_tempuh_1") @db.Decimal(10, 2)
+  awal2              Decimal?            @db.Decimal(10, 2)
+  akhir2             Decimal?            @db.Decimal(10, 2)
+  waktu2             Decimal?            @db.Decimal(10, 2)
+  waktuTempuh2       Decimal?            @map("waktu_tempuh_2") @db.Decimal(10, 2)
+  awal3              Decimal?            @db.Decimal(10, 2)
+  akhir3             Decimal?            @db.Decimal(10, 2)
+  waktu3             Decimal?            @db.Decimal(10, 2)
+  waktuTempuh3       Decimal?            @map("waktu_tempuh_3") @db.Decimal(10, 2)
+  solarPerJam        Decimal?            @map("solar_per_jam") @db.Decimal(8, 2)
+  rerataVolume       Decimal?            @map("rerata_volume") @db.Decimal(10, 2)
+  rerataWaktu        Decimal?            @map("rerata_waktu") @db.Decimal(10, 2)
+  detikPerM3         Decimal?            @map("detik_per_m3") @db.Decimal(10, 2)
+  rerataWaktuTempuh  Decimal?            @map("rerata_waktu_tempuh") @db.Decimal(10, 2)
+  debitAirM3Jam      Decimal?            @map("debit_air_m3_jam") @db.Decimal(10, 2)
+  kecepatanPeMJam    Decimal?            @map("kecepatan_pe_m_jam") @db.Decimal(10, 2)
+  lamaSiramJam       Decimal?            @map("lama_siram_jam") @db.Decimal(8, 2)
+  volumeSiramM3      Decimal?            @map("volume_siram_m3") @db.Decimal(10, 2)
+  tebalSiramMm       Decimal?            @map("tebal_siram_mm") @db.Decimal(10, 2)
+  username           String?             @db.VarChar(80)
+  deletedAt          DateTime?           @map("deleted_at")
+  createdAt          DateTime            @default(now()) @map("created_at")
+  updatedAt          DateTime            @updatedAt @map("updated_at")
+
+  @@index([tanggalKalibrasi])
+  @@index([engineId])
+  @@index([wilayahId])
+  @@index([deletedAt])
+  @@map("kalibrasi_engine")
+}
+
+// ==========================================
+// 6. MODUL OPERASIONAL LANJUTAN (REALISASI, SOLAR, EWS, COST, MAINTENANCE)
+// ==========================================
+
+model RealisasiIrigasi {
+  id                 Int                 @id @default(autoincrement())
+  tanggal            DateTime
+  wilayahId          Int                 @map("wilayah_id")
+  wilayah            Wilayah             @relation(fields: [wilayahId], references: [id])
+  engineId           Int?                @map("engine_id")
+  engine             Engine?             @relation(fields: [engineId], references: [id], onDelete: SetNull)
+  irrigatorId        Int?                @map("irrigator_id")
+  irrigator          Irrigator?          @relation(fields: [irrigatorId], references: [id], onDelete: SetNull)
+  kegiatan           String              @db.VarChar(150)
+  targetHa           Decimal             @map("target_ha") @db.Decimal(10, 2)
+  realisasiHa        Decimal             @map("realisasi_ha") @db.Decimal(10, 2)
+  jamOperasi         Decimal?            @map("jam_operasi") @db.Decimal(8, 2)
+  status             String              @default("Selesai") @db.VarChar(40)
+  catatan            String?             @db.Text
+  deletedAt          DateTime?           @map("deleted_at")
+  createdAt          DateTime            @default(now()) @map("created_at")
+  updatedAt          DateTime            @updatedAt @map("updated_at")
+
+  @@index([tanggal])
+  @@index([wilayahId])
+  @@index([deletedAt])
+  @@map("realisasi_irigasi")
+}
+
+model PenggunaanSolar {
+  id                 Int                 @id @default(autoincrement())
+  tanggal            DateTime
+  engineId           Int                 @map("engine_id")
+  engine             Engine              @relation(fields: [engineId], references: [id])
+  jumlahLiter        Decimal             @map("jumlah_liter") @db.Decimal(10, 2)
+  hourMeter          Decimal?            @map("hour_meter") @db.Decimal(10, 2)
+  operator           String?             @db.VarChar(100)
+  keterangan         String?             @db.Text
+  deletedAt          DateTime?           @map("deleted_at")
+  createdAt          DateTime            @default(now()) @map("created_at")
+  updatedAt          DateTime            @updatedAt @map("updated_at")
+
+  @@index([tanggal])
+  @@index([engineId])
+  @@index([deletedAt])
+  @@map("penggunaan_solar")
+}
+
+model EarlyWarning {
+  id                 Int                 @id @default(autoincrement())
+  tanggal            DateTime
+  kategoriUnit       String              @map("kategori_unit") @db.VarChar(40) // Engine, Irrigator
+  engineId           Int?                @map("engine_id")
+  engine             Engine?             @relation(fields: [engineId], references: [id], onDelete: SetNull)
+  irrigatorId        Int?                @map("irrigator_id")
+  irrigator          Irrigator?          @relation(fields: [irrigatorId], references: [id], onDelete: SetNull)
+  tingkat            String              @db.VarChar(30) // Normal, Perlu Perhatian, Kondisi Kritis
+  judul              String              @db.VarChar(150)
+  deskripsi          String?             @db.Text
+  statusPenanganan   String              @default("Terbuka") @map("status_penanganan") @db.VarChar(40)
+  deletedAt          DateTime?           @map("deleted_at")
+  createdAt          DateTime            @default(now()) @map("created_at")
+  updatedAt          DateTime            @updatedAt @map("updated_at")
+
+  @@index([tanggal])
+  @@index([tingkat])
+  @@index([deletedAt])
+  @@map("early_warning")
+}
+
+model Maintenance {
+  id                 Int                 @id @default(autoincrement())
+  tanggal            DateTime            // Tanggal Rusak
+  username           String?             @db.VarChar(80)
+  kategoriUnit       String              @map("kategori_unit") @db.VarChar(40) // Engine, Irrigator
+  engineId           Int?                @map("engine_id")
+  engine             Engine?             @relation(fields: [engineId], references: [id], onDelete: SetNull)
+  irrigatorId        Int?                @map("irrigator_id")
+  irrigator          Irrigator?          @relation(fields: [irrigatorId], references: [id], onDelete: SetNull)
+  wilayahId          Int?                @map("wilayah_id")
+  wilayah            Wilayah?            @relation(fields: [wilayahId], references: [id], onDelete: SetNull)
+  jenisPerawatan     String              @map("jenis_perawatan") @db.VarChar(150) // Aktivitas
+  sparepart          String?             @db.Text // Sparepart Digunakan
+  tanggalPengerjaan  DateTime?           @map("tanggal_pengerjaan")
+  downtime           String?             @default("Tidak") @db.VarChar(20) // Ya, Tidak
+  deskripsi          String?             @db.Text
+  teknisi            String?             @db.VarChar(100)
+  status             String              @default("Proses Perbaikan") @db.VarChar(40) // Proses Perbaikan, Selesai
+  biaya              Decimal?            @db.Decimal(14, 2)
+  deletedAt          DateTime?           @map("deleted_at")
+  createdAt          DateTime            @default(now()) @map("created_at")
+  updatedAt          DateTime            @updatedAt @map("updated_at")
+
+  @@index([tanggal])
+  @@index([wilayahId])
+  @@index([deletedAt])
+  @@map("maintenance")
+}
+
+model BiayaOperasional {
+  id                 Int                 @id @default(autoincrement())
+  tanggal            DateTime
+  kategori           String              @db.VarChar(80) // Solar, Perawatan Engine, Perbaikan Irrigator, Operasional
+  wilayahId          Int                 @map("wilayah_id")
+  wilayah            Wilayah             @relation(fields: [wilayahId], references: [id])
+  engineId           Int?                @map("engine_id")
+  engine             Engine?             @relation(fields: [engineId], references: [id], onDelete: SetNull)
+  irrigatorId        Int?                @map("irrigator_id")
+  irrigator          Irrigator?          @relation(fields: [irrigatorId], references: [id], onDelete: SetNull)
+  nominal            Decimal             @db.Decimal(15, 2)
+  keterangan         String?             @db.Text
+  deletedAt          DateTime?           @map("deleted_at")
+  createdAt          DateTime            @default(now()) @map("created_at")
+  updatedAt          DateTime            @updatedAt @map("updated_at")
+
+  @@index([tanggal])
+  @@index([kategori])
+  @@index([wilayahId])
+  @@index([deletedAt])
+  @@map("biaya_operasional")
+}
