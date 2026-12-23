@@ -1,0 +1,142 @@
+import { PrismaClient } from "@prisma/client";
+
+const prisma = new PrismaClient();
+
+const LAKOP_RAW_LOCATIONS = [
+  "W03 (046D)",
+  "W03 (046P)",
+  "W03 (047J1)",
+  "W03 (056F)",
+  "W03 (060C)",
+  "W03 (060A 061E2)",
+  "W03 (060A 061E2G)",
+  "W03 (055F1 061G)",
+  "W03 (061G)",
+  "W03 (061A)",
+  "W03 (055C)",
+  "W03 (055A 062E)",
+  "W03 (062F)",
+  "W03 (062G)",
+  "W03 (054E)",
+  "W03 (053A 054G)",
+  "W03 (063I)",
+  "W03 (063G_2)",
+  "W03 (063G_1)",
+  "W03 (061C2)",
+  "W03 (054A1)",
+  "W03 (059C)",
+  "W03 (056G)",
+  "W03 (065D)",
+  "W03 (054D)",
+  "W03 (059F9)",
+  "W03 (059I)",
+  "W03 (045C)",
+  "W03 (048D)",
+  "W03 (058A)",
+  "W03 (059D)",
+  "W03 (062E)",
+  "W03 (054B2 054C)",
+  "W03 (045D)",
+  "W03 (058B2)",
+  "W03 (055K)",
+  "W03 (055EI)",
+  "W03 (057C 059C)",
+  "W03 (055I)",
+  "W03 (047A)",
+  "W03 (046A)",
+  "W03 (057E)",
+  "W03 (059E)",
+  "W03 (056F1)",
+  "W03 (055F)",
+  "W03 (054A)",
+  "W03 (061C)",
+  "W03 (064B)",
+  "W03 (062A1)",
+  "W04 (037E 038D Kolam2)",
+  "W04 (035A)",
+  "W04 (026C 027G)",
+  "W04 (026C 027J)",
+  "W04 (027FH)",
+  "W04 (027DI)",
+  "W04 (027A1I)",
+  "W04 (027A1 028C)",
+  "W04 (029EG)",
+  "W04 (037C2 029A)",
+  "W04 (037C2)",
+  "W04 (037E 038D Kolam1)",
+  "W04 (037E)",
+  "W04 (038D1)",
+  "W04 (038A2)",
+  "W04 (038D)",
+  "W04 (038B)",
+  "W04 (039C)",
+  "W04 (037B 038A)",
+  "W04 (041D2)",
+  "W04 (028BD)",
+  "W04 (042F1 050C1)",
+  "W04 (042F1)",
+  "W04 (052BD)",
+  "W04 (052CG)",
+  "W04 (027DF)",
+  "W04 (027GJ)",
+  "W04 (043EG)",
+  "W04 (044A 048G)",
+  "W04 (044D2 044D4)",
+  "W04 (042A)",
+  "W04 (037B 037D)",
+  "W04 (041B3)",
+  "W04 (050B2A)",
+  "W04 (052DG)",
+  "W04 (052A)",
+  "W04 (028A1B)",
+  "W04 (028DE)",
+  "W04 (029F3 030B Kolam1)",
+  "W04 (048G)",
+  "W04 (050A1)",
+  "W04 (042I2H)",
+  "W04 (050A2 (Ipal))",
+  "W04 (042J1)",
+  "W04 (042J 042J1)",
+  "W04 (042J)",
+  "W04 (042I2)",
+  "W04 (037E 038D3)",
+  "W04 (049A)",
+  "W04 (041A)",
+  "W04 (041G)",
+  "W04 (044D3)",
+  "W04 (029F3 030B Kolam2)",
+  "W04 (026E)",
+  "W04 (026C)",
+  "W04 (027A)",
+  "W04 (029E)",
+  "W04 (041D)",
+  "W04 (052D)",
+  "W04 (050A)",
+  "W04 (043G)",
+];
+
+async function main() {
+  const lakop = await prisma.wilayah.findFirst({ where: { kode: "Lakop" } });
+  if (!lakop) throw new Error("Wilayah Lakop tidak ditemukan.");
+
+  const unique = Array.from(new Set(LAKOP_RAW_LOCATIONS.map((s) => s.trim())));
+  const rows = unique.map((kodeLokasi) => ({
+    wilayahId: lakop.id,
+    kodeWilayah: kodeLokasi.startsWith("W04") ? "W04" : "W03",
+    kodeLokasi,
+  }));
+
+  const res = await prisma.wilayahIrigasiFs.createMany({
+    data: rows,
+    skipDuplicates: true,
+  });
+
+  console.log(`SEED_LAKOP_LOKASI_OK: ${res.count} lokasi baru ditambahkan (total unik: ${rows.length}).`);
+}
+
+main()
+  .catch((e) => {
+    console.error(e);
+    process.exit(1);
+  })
+  .finally(() => prisma.$disconnect());

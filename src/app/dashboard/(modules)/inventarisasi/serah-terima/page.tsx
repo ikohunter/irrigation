@@ -204,8 +204,8 @@ export default function SerahTerimaPage() {
 
   const printDocument = (doc: SerahTerimaRow) => {
     exportToPDF({
-      title: `Berita Acara Serah Terima Aset (${doc.nomorDokumen})`,
-      subtitle: `Tanggal: ${formatDateID(doc.tanggal)} | Dari: ${doc.wilayahAsal.nama} -> Ke: ${doc.wilayahTujuan.nama} | Penyerah: ${doc.pihakMenyerahkan} | Penerima: ${doc.pihakMenerima}`,
+      title: `Berita Acara Serah Terima Antar FS (${doc.nomorDokumen})`,
+      subtitle: `Tanggal: ${formatDateID(doc.tanggal)} | Dari FS: ${doc.wilayahAsal.nama} -> Ke FS: ${doc.wilayahTujuan.nama} | Penyerah: ${doc.pihakMenyerahkan} | Penerima: ${doc.pihakMenerima}`,
       headers: ["Kategori", "Kode Unit", "Nama Aset", "Kondisi", "Jumlah"],
       rows: doc.details.map((d) => [
         d.kategoriUnit,
@@ -235,18 +235,18 @@ export default function SerahTerimaPage() {
     <div>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
         <div>
-          <h1 className="text-2xl font-bold text-[#26352A]">Serah Terima Unit & Aset</h1>
+          <h1 className="text-2xl font-bold text-[#26352A]">Serah Terima Antar FS</h1>
           <p className="text-sm text-[#737D75] mt-1">
-            Berita acara serah terima Engine, Irrigator, Pipa, dan aset antarwilayah Estate PG 1.
+            Berita acara serah terima Engine, Irrigator, Pipa, dan aset antar FS (Kijung, Lakop, dan Divisi 2) Estate PG 1.
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto shrink-0">
           <button
             type="button"
             onClick={() =>
               exportToPDF({
-                title: "Rekapitulasi Serah Terima Aset Irigasi",
-                headers: ["No. Dokumen", "Tanggal", "Jenis", "Asal", "Tujuan", "Penyerah", "Penerima"],
+                title: "Rekapitulasi Serah Terima Antar FS (Kijung, Lakop, Divisi 2)",
+                headers: ["No. Dokumen", "Tanggal", "Jenis", "FS Asal", "FS Tujuan", "Penyerah", "Penerima"],
                 rows: rows.map((r) => [
                   r.nomorDokumen,
                   formatDateID(r.tanggal),
@@ -259,9 +259,9 @@ export default function SerahTerimaPage() {
                 fileName: "rekap-serah-terima-pg1",
               })
             }
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#E3EBE3] bg-white px-3 py-2 text-xs font-semibold cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#E3EBE3] bg-white px-3.5 py-2 text-xs font-semibold whitespace-nowrap cursor-pointer"
           >
-            <FileText className="h-3.5 w-3.5 text-[#1B7A3D]" />
+            <FileText className="h-3.5 w-3.5 shrink-0 text-[#1B7A3D]" />
             Ekspor PDF
           </button>
           <button
@@ -275,10 +275,10 @@ export default function SerahTerimaPage() {
               }));
               setModalOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#1B7A3D] hover:bg-[#145E2E] px-3.5 py-2 text-xs font-semibold text-white cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#1B7A3D] hover:bg-[#145E2E] px-3.5 py-2 text-xs font-semibold text-white whitespace-nowrap cursor-pointer"
           >
-            <Plus className="h-4 w-4" />
-            Buat Serah Terima
+            <Plus className="h-4 w-4 shrink-0" />
+            Buat Serah Terima Antar FS
           </button>
         </div>
       </div>
@@ -305,7 +305,7 @@ export default function SerahTerimaPage() {
                 <th className="py-3 px-4 font-semibold">No. Dokumen</th>
                 <th className="py-3 px-4 font-semibold">Tanggal</th>
                 <th className="py-3 px-4 font-semibold">Jenis & Unit / Item</th>
-                <th className="py-3 px-4 font-semibold">Perpindahan Wilayah</th>
+                <th className="py-3 px-4 font-semibold">Perpindahan FS</th>
                 <th className="py-3 px-4 font-semibold">Pihak Terkait</th>
                 <th className="py-3 px-4 font-semibold text-right">Cetak</th>
               </tr>
@@ -365,7 +365,7 @@ export default function SerahTerimaPage() {
           <div className="bg-white rounded-xl border border-[#E3EBE3] max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 shadow-xl">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-base font-bold text-[#26352A]">
-                Form Serah Terima Aset
+                Form Serah Terima Antar FS
               </h2>
               <button type="button" onClick={() => setModalOpen(false)} className="cursor-pointer">
                 <X className="h-5 w-5 text-[#737D75]" />
@@ -464,7 +464,7 @@ export default function SerahTerimaPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold mb-1">Wilayah Asal *</label>
+                  <label className="block font-semibold mb-1">FS Asal *</label>
                   <select
                     required
                     value={form.wilayahAsalId}
@@ -479,7 +479,7 @@ export default function SerahTerimaPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block font-semibold mb-1">Wilayah Tujuan *</label>
+                  <label className="block font-semibold mb-1">FS Tujuan *</label>
                   <select
                     required
                     value={form.wilayahTujuanId}

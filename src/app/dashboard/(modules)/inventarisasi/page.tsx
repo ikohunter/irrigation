@@ -13,6 +13,8 @@ import {
   ClipboardList,
   Activity,
   Gauge,
+  ClipboardCheck,
+  MapPin,
   ArrowUp,
 } from "lucide-react";
 import {
@@ -46,6 +48,13 @@ interface CapabilityRow {
   Poor: number;
 }
 
+interface PosisiUnitRow {
+  area: string;
+  stayDiFs: number;
+  keluarDiWilayah: number;
+  total: number;
+}
+
 interface SummaryResponse {
   stats: {
     totalEngine: number;
@@ -61,6 +70,7 @@ interface SummaryResponse {
     pipaBtgTotal: number;
     peRolTotal: number;
     totalSerahTerima: number;
+    totalSerahTerimaWilayah?: number;
     totalMovingPipa: number;
   };
   kesiapanEngine: {
@@ -130,6 +140,33 @@ interface SummaryResponse {
     deepWell: Array<{ area: string; sudah: number; belum: number; persen: number }>;
     reservoir: Array<{ area: string; sudah: number; belum: number; persen: number }>;
     total: Array<{ area: string; sudah: number; belum: number; persen: number }>;
+  };
+  serahTerimaWilayah?: {
+    byArea: Array<{
+      area: string;
+      Selesai: number;
+      PraIrigasi: number;
+      TotalDokumen: number;
+      TotalItem: number;
+    }>;
+    byKategori: Array<{
+      kategori: string;
+      Kijung: number;
+      Lakop: number;
+      Divisi2: number;
+      Total: number;
+    }>;
+    totals: {
+      totalDokumen: number;
+      selesai: number;
+      praIrigasi: number;
+      totalItem: number;
+    };
+  };
+  posisiUnitFsWilayah?: {
+    engine: PosisiUnitRow[];
+    irrigator: PosisiUnitRow[];
+    pipa: PosisiUnitRow[];
   };
 }
 
@@ -333,12 +370,12 @@ function MatrixTable({ title, rows }: { title: string; rows: MatrixRow[] }) {
         <table className="w-full text-xs text-left border-collapse">
           <thead className="bg-[#145E2E] text-white">
             <tr>
-              <th className="py-2 px-3 font-semibold border border-[#2B7A46]">Area</th>
-              <th className="py-2 px-2.5 text-right font-semibold border border-[#2B7A46]">Ready</th>
-              <th className="py-2 px-2.5 text-right font-semibold border border-[#2B7A46]">Perbaikan</th>
-              <th className="py-2 px-2.5 text-right font-semibold border border-[#2B7A46]">Dipinjam</th>
-              <th className="py-2 px-2.5 text-right font-semibold border border-[#2B7A46]">FADA</th>
-              <th className="py-2 px-2.5 text-right font-semibold border border-[#2B7A46]">Total</th>
+              <th className="py-2 px-3 text-center font-semibold border border-[#2B7A46]">Area</th>
+              <th className="py-2 px-2.5 text-center font-semibold border border-[#2B7A46]">Ready</th>
+              <th className="py-2 px-2.5 text-center font-semibold border border-[#2B7A46]">Perbaikan</th>
+              <th className="py-2 px-2.5 text-center font-semibold border border-[#2B7A46]">Dipinjam</th>
+              <th className="py-2 px-2.5 text-center font-semibold border border-[#2B7A46]">FADA</th>
+              <th className="py-2 px-2.5 text-center font-semibold border border-[#2B7A46]">Total</th>
             </tr>
           </thead>
           <tbody className="bg-white">
@@ -484,9 +521,9 @@ function CapabilityTable({
       <table className="w-full text-xs text-left border-collapse">
         <thead className="bg-[#145E2E] text-white">
           <tr>
-            <th className="py-2 px-3 font-semibold border border-[#2B7A46]">{heading}</th>
+            <th className="py-2 px-3 text-center font-semibold border border-[#2B7A46]">{heading}</th>
             {GRADE_CONFIG.map((g) => (
-              <th key={g.key} className="py-2 px-2 text-right font-semibold border border-[#2B7A46]">
+              <th key={g.key} className="py-2 px-2 text-center font-semibold border border-[#2B7A46]">
                 {g.label}
               </th>
             ))}
@@ -676,15 +713,15 @@ function KalibrasiBlock({ title, rows }: { title: string; rows: KalibrasiRow[] }
         <table className="w-full text-xs text-left border-collapse">
           <thead>
             <tr>
-              <th colSpan={4} className="py-1.5 px-3 font-bold bg-[#145E2E] text-white border border-[#2B7A46]">
+              <th colSpan={4} className="py-1.5 px-3 text-center font-bold bg-[#145E2E] text-white border border-[#2B7A46]">
                 {title}
               </th>
             </tr>
             <tr className="bg-[#145E2E] text-white">
-              <th className="py-1.5 px-2.5 font-semibold border border-[#2B7A46]">Area</th>
-              <th className="py-1.5 px-2 text-right font-semibold border border-[#2B7A46]">Sudah</th>
-              <th className="py-1.5 px-2 text-right font-semibold border border-[#2B7A46]">Belum</th>
-              <th className="py-1.5 px-2 text-right font-semibold border border-[#2B7A46]">%Kalibrasi</th>
+              <th className="py-1.5 px-2.5 text-center font-semibold border border-[#2B7A46]">Area</th>
+              <th className="py-1.5 px-2 text-center font-semibold border border-[#2B7A46]">Sudah</th>
+              <th className="py-1.5 px-2 text-center font-semibold border border-[#2B7A46]">Belum</th>
+              <th className="py-1.5 px-2 text-center font-semibold border border-[#2B7A46]">%Kalibrasi</th>
             </tr>
           </thead>
           <tbody>
@@ -743,6 +780,366 @@ function KalibrasiEngineSection({
         <KalibrasiBlock title="Reservoir" rows={reservoir} />
         <div className="border-t border-[#E3EBE3]" />
         <KalibrasiBlock title="Total" rows={total} />
+      </div>
+    </div>
+  );
+}
+
+function SerahTerimaWilayahSection({
+  data,
+}: {
+  data?: SummaryResponse["serahTerimaWilayah"];
+}) {
+  const byArea = data?.byArea ?? [];
+  const byKategori = data?.byKategori ?? [];
+  const totals = data?.totals ?? {
+    totalDokumen: 0,
+    selesai: 0,
+    praIrigasi: 0,
+    totalItem: 0,
+  };
+
+  return (
+    <div className="bg-white rounded-2xl border-[1.5px] border-[#8FA896] overflow-hidden shadow-[0_2px_10px_rgba(38,53,42,0.04)] mt-6">
+      <div className="bg-[#145E2E] text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5">
+          <h2 className="text-sm sm:text-base font-bold tracking-wide">
+            Serah Terima FS ke Wilayah
+          </h2>
+          <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold">
+            {totals.totalDokumen} Berita Acara &bull; {totals.totalItem} Unit/Item
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-3 text-[11px] font-semibold">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#00B050] border border-white/70" /> Selesai (Pra &amp; After)
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#FFC000] border border-white/70" /> Pra Irigasi (Proses)
+          </span>
+          <Link
+            href="/dashboard/inventarisasi/serah-terima-wilayah"
+            className="inline-flex items-center gap-1 rounded-full bg-white/15 hover:bg-white/25 px-2.5 py-1 text-[11px] font-semibold transition"
+          >
+            <span>Lihat Detail</span>
+            <ArrowRight className="h-3 w-3" />
+          </Link>
+        </div>
+      </div>
+
+      <div className="p-4 sm:p-5 grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+        {/* Kiri: Tabel Rekapitulasi per FS & Kategori Item */}
+        <div className="xl:col-span-6 space-y-4 min-w-0">
+          <div className="overflow-x-auto rounded-xl border-[1.5px] border-[#8FA896]">
+            <table className="w-full text-xs border-collapse">
+              <thead>
+                <tr className="bg-[#145E2E] text-white">
+                  <th className="py-2.5 px-3 text-center font-bold whitespace-nowrap border-r border-white/20">Area FS</th>
+                  <th className="py-2.5 px-3 text-center font-bold whitespace-nowrap border-r border-white/20">Selesai</th>
+                  <th className="py-2.5 px-3 text-center font-bold whitespace-nowrap border-r border-white/20">Pra Irigasi</th>
+                  <th className="py-2.5 px-3 text-center font-bold whitespace-nowrap border-r border-white/20">Dokumen</th>
+                  <th className="py-2.5 px-3 text-center font-bold whitespace-nowrap">Total Item</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#C8D7CC]">
+                {byArea.map((row) => (
+                  <tr key={row.area} className="hover:bg-[#F6FAF6]">
+                    <td className="py-2 px-3 font-semibold text-[#26352A] whitespace-nowrap border-r border-[#C8D7CC]">
+                      FS {row.area}
+                    </td>
+                    <td className="py-2 px-3 text-right tabular-nums font-semibold text-[#145E2E] border-r border-[#C8D7CC]">
+                      {row.Selesai}
+                    </td>
+                    <td className="py-2 px-3 text-right tabular-nums font-semibold text-[#B45309] border-r border-[#C8D7CC]">
+                      {row.PraIrigasi}
+                    </td>
+                    <td className="py-2 px-3 text-right tabular-nums font-bold text-[#26352A] border-r border-[#C8D7CC]">
+                      {row.TotalDokumen}
+                    </td>
+                    <td className="py-2 px-3 text-right tabular-nums font-semibold text-[#26352A]">
+                      {row.TotalItem}
+                    </td>
+                  </tr>
+                ))}
+                <tr className="bg-[#E8F5E9] font-bold text-[#145E2E]">
+                  <td className="py-2 px-3 whitespace-nowrap border-r border-[#C8D7CC]">Total PG 1</td>
+                  <td className="py-2 px-3 text-right tabular-nums border-r border-[#C8D7CC]">
+                    {totals.selesai}
+                  </td>
+                  <td className="py-2 px-3 text-right tabular-nums border-r border-[#C8D7CC]">
+                    {totals.praIrigasi}
+                  </td>
+                  <td className="py-2 px-3 text-right tabular-nums border-r border-[#C8D7CC]">
+                    {totals.totalDokumen}
+                  </td>
+                  <td className="py-2 px-3 text-right tabular-nums">
+                    {totals.totalItem}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div className="overflow-x-auto rounded-xl border-[1.5px] border-[#8FA896]">
+            <table className="w-full text-xs border-collapse">
+              <thead>
+                <tr className="bg-[#145E2E] text-white">
+                  <th className="py-2 px-3 text-center font-bold whitespace-nowrap border-r border-white/20">Kategori Diserahkan</th>
+                  <th className="py-2 px-3 text-center font-bold whitespace-nowrap border-r border-white/20">Kijung</th>
+                  <th className="py-2 px-3 text-center font-bold whitespace-nowrap border-r border-white/20">Lakop</th>
+                  <th className="py-2 px-3 text-center font-bold whitespace-nowrap border-r border-white/20">Divisi 2</th>
+                  <th className="py-2 px-3 text-center font-bold whitespace-nowrap">Total</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#C8D7CC]">
+                {byKategori.map((k) => (
+                  <tr key={k.kategori} className="hover:bg-[#F6FAF6]">
+                    <td className="py-1.5 px-3 font-semibold text-[#26352A] whitespace-nowrap border-r border-[#C8D7CC]">
+                      {k.kategori}
+                    </td>
+                    <td className="py-1.5 px-3 text-right tabular-nums border-r border-[#C8D7CC]">{k.Kijung}</td>
+                    <td className="py-1.5 px-3 text-right tabular-nums border-r border-[#C8D7CC]">{k.Lakop}</td>
+                    <td className="py-1.5 px-3 text-right tabular-nums border-r border-[#C8D7CC]">{k.Divisi2}</td>
+                    <td className="py-1.5 px-3 text-right tabular-nums font-bold text-[#145E2E]">{k.Total}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* Kanan: Grafik Batang Serah Terima FS ke Wilayah */}
+        <div className="xl:col-span-6 bg-[#FAFDFB] rounded-xl border border-[#D8E5DB] p-3 sm:p-4 min-w-0">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-3">
+            <p className="text-xs font-bold text-[#26352A]">
+              Grafik Berita Acara Serah Terima FS ke Wilayah
+            </p>
+            <span className="text-[11px] text-[#737D75]">
+              Form F/NS/PLT/FM/FS.08 (Semua Area)
+            </span>
+          </div>
+          {totals.totalDokumen === 0 ? (
+            <div className="h-[250px] flex flex-col items-center justify-center text-center text-xs text-[#737D75] gap-2">
+              <ClipboardCheck className="h-8 w-8 text-[#8FA896]" />
+              <p>Belum ada dokumen Serah Terima FS ke Wilayah yang tercatat.</p>
+            </div>
+          ) : (
+            <div className="h-[250px] w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={byArea} margin={{ top: 18, right: 16, left: 16, bottom: 4 }}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E3EBE3" />
+                  <XAxis
+                    dataKey="area"
+                    tick={{ fontSize: 12, fill: "#26352A", fontWeight: 600 }}
+                    axisLine={{ stroke: "#8FA896" }}
+                    tickLine={false}
+                  />
+                  <YAxis hide allowDecimals={false} />
+                  <Tooltip
+                    contentStyle={{
+                      fontSize: "12px",
+                      borderRadius: "10px",
+                      border: "1px solid #8FA896",
+                    }}
+                  />
+                  <Legend wrapperStyle={{ fontSize: "11px", paddingTop: "6px" }} />
+                  <Bar
+                    dataKey="Selesai"
+                    name="Selesai (Pra & After)"
+                    stackId="stw"
+                    fill="#00B050"
+                    barSize={44}
+                  >
+                    <LabelList
+                      dataKey="Selesai"
+                      position="center"
+                      fill="#FFFFFF"
+                      fontSize={12}
+                      fontWeight={700}
+                      formatter={(v) => (Number(v) > 0 ? String(v) : "")}
+                    />
+                  </Bar>
+                  <Bar
+                    dataKey="PraIrigasi"
+                    name="Pra Irigasi (Proses)"
+                    stackId="stw"
+                    fill="#FFC000"
+                    radius={[6, 6, 0, 0]}
+                    barSize={44}
+                  >
+                    <LabelList
+                      dataKey="PraIrigasi"
+                      position="center"
+                      fill="#1F2937"
+                      fontSize={12}
+                      fontWeight={700}
+                      formatter={(v) => (Number(v) > 0 ? String(v) : "")}
+                    />
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PosisiUnitCard({
+  title,
+  unitLabel,
+  rows,
+}: {
+  title: string;
+  unitLabel: string;
+  rows: PosisiUnitRow[];
+}) {
+  const totalStay = rows.reduce((s, r) => s + r.stayDiFs, 0);
+  const totalKeluar = rows.reduce((s, r) => s + r.keluarDiWilayah, 0);
+  const grandTotal = rows.reduce((s, r) => s + r.total, 0);
+
+  return (
+    <div className="min-w-0 bg-[#FAFDFB] rounded-xl border-[1.5px] border-[#C8D7CC] p-3.5 flex flex-col gap-3">
+      <div className="flex items-center justify-between gap-2 min-w-0">
+        <h3 className="text-xs sm:text-sm font-bold text-[#26352A] truncate">{title}</h3>
+        <span className="shrink-0 whitespace-nowrap rounded-full bg-[#E8F5E9] text-[#145E2E] px-2.5 py-0.5 text-[11px] font-semibold">
+          Di Wilayah: {totalKeluar.toLocaleString("id-ID")} {unitLabel}
+        </span>
+      </div>
+
+      <div className="h-[205px] w-full bg-white rounded-lg border border-[#E3EBE3] p-2">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={rows} margin={{ top: 22, right: 8, left: 8, bottom: 2 }}>
+            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E3EBE3" />
+            <XAxis
+              dataKey="area"
+              tick={{ fontSize: 11, fill: "#26352A", fontWeight: 600 }}
+              axisLine={{ stroke: "#8FA896" }}
+              tickLine={false}
+            />
+            <YAxis hide allowDecimals={false} />
+            <Tooltip
+              formatter={(value) => Number(value).toLocaleString("id-ID")}
+              contentStyle={{
+                fontSize: "11px",
+                borderRadius: "8px",
+                border: "1px solid #8FA896",
+              }}
+            />
+            <Legend wrapperStyle={{ fontSize: "10px", paddingTop: "2px" }} />
+            <Bar
+              dataKey="stayDiFs"
+              name="Stay di FS"
+              fill="#00B050"
+              radius={[4, 4, 0, 0]}
+              barSize={24}
+            >
+              <LabelList
+                dataKey="stayDiFs"
+                position="top"
+                fill="#145E2E"
+                fontSize={10}
+                fontWeight={700}
+                formatter={(v) => (Number(v) > 0 ? Number(v).toLocaleString("id-ID") : "")}
+              />
+            </Bar>
+            <Bar
+              dataKey="keluarDiWilayah"
+              name="Keluar di Wilayah"
+              fill="#FFC000"
+              radius={[4, 4, 0, 0]}
+              barSize={24}
+            >
+              <LabelList
+                dataKey="keluarDiWilayah"
+                position="top"
+                fill="#B45309"
+                fontSize={10}
+                fontWeight={700}
+                formatter={(v) => (Number(v) > 0 ? Number(v).toLocaleString("id-ID") : "")}
+              />
+            </Bar>
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+
+      <div className="overflow-x-auto rounded-lg border border-[#8FA896] bg-white">
+        <table className="w-full text-[11px] border-collapse">
+          <thead>
+            <tr className="bg-[#145E2E] text-white">
+              <th className="py-2 px-2.5 text-center font-bold whitespace-nowrap border-r border-white/20">Area FS</th>
+              <th className="py-2 px-2.5 text-center font-bold whitespace-nowrap border-r border-white/20">Stay FS</th>
+              <th className="py-2 px-2.5 text-center font-bold whitespace-nowrap border-r border-white/20">Di Wilayah</th>
+              <th className="py-2 px-2.5 text-center font-bold whitespace-nowrap">Total</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#C8D7CC]">
+            {rows.map((r) => (
+              <tr key={r.area} className="hover:bg-[#F6FAF6]">
+                <td className="py-1.5 px-2.5 font-semibold text-[#26352A] whitespace-nowrap border-r border-[#C8D7CC]">
+                  {r.area}
+                </td>
+                <td className="py-1.5 px-2.5 text-right tabular-nums font-semibold text-[#145E2E] border-r border-[#C8D7CC]">
+                  {r.stayDiFs.toLocaleString("id-ID")}
+                </td>
+                <td className="py-1.5 px-2.5 text-right tabular-nums font-semibold text-[#B45309] border-r border-[#C8D7CC]">
+                  {r.keluarDiWilayah.toLocaleString("id-ID")}
+                </td>
+                <td className="py-1.5 px-2.5 text-right tabular-nums font-bold text-[#26352A]">
+                  {r.total.toLocaleString("id-ID")}
+                </td>
+              </tr>
+            ))}
+            <tr className="bg-[#E8F5E9] font-bold text-[#145E2E]">
+              <td className="py-1.5 px-2.5 border-r border-[#C8D7CC]">Total</td>
+              <td className="py-1.5 px-2.5 text-right tabular-nums border-r border-[#C8D7CC]">
+                {totalStay.toLocaleString("id-ID")}
+              </td>
+              <td className="py-1.5 px-2.5 text-right tabular-nums border-r border-[#C8D7CC]">
+                {totalKeluar.toLocaleString("id-ID")}
+              </td>
+              <td className="py-1.5 px-2.5 text-right tabular-nums">
+                {grandTotal.toLocaleString("id-ID")}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+function PosisiUnitFsWilayahSection({
+  data,
+}: {
+  data?: SummaryResponse["posisiUnitFsWilayah"];
+}) {
+  return (
+    <div className="bg-white rounded-2xl border-[1.5px] border-[#8FA896] overflow-hidden shadow-[0_2px_10px_rgba(38,53,42,0.04)] mt-6">
+      <div className="bg-[#145E2E] text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className="text-sm sm:text-base font-bold tracking-wide">
+            Posisi Aset: Stay di FS vs Keluar di Wilayah
+          </h2>
+          <p className="text-[11px] text-white/80">
+            Perbandingan Engine, Irrigator, dan Pipa yang masih standby di masing-masing FS dengan yang sedang keluar di wilayah (Pra Irigasi aktif).
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-3 text-[11px] font-semibold">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#00B050] border border-white/70" /> Stay di FS
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#FFC000] border border-white/70" /> Keluar di Wilayah
+          </span>
+        </div>
+      </div>
+
+      <div className="p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-4 sm:gap-5">
+        <PosisiUnitCard title="Engine (Unit)" unitLabel="unit" rows={data?.engine ?? []} />
+        <PosisiUnitCard title="Irrigator (Unit)" unitLabel="unit" rows={data?.irrigator ?? []} />
+        <PosisiUnitCard title="Pipa (Batang)" unitLabel="btg" rows={data?.pipa ?? []} />
       </div>
     </div>
   );
@@ -839,7 +1236,7 @@ export default function InventarisasiOverviewPage() {
       </div>
 
       {/* Navigasi Cepat Bagian Dashboard — Rapi & Simetris di HP, Tablet, dan Laptop */}
-      <div className="mb-6 grid grid-cols-2 sm:grid-cols-4 2xl:grid-cols-8 gap-2 border-b border-slate-200 pb-4">
+      <div className="mb-6 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 border-b border-slate-200 pb-4">
         {[
           { id: "summary-engine", label: "Summary Engine", icon: BarChart3 },
           { id: "summary-irrigator", label: "Summary Irrigator", icon: BarChart3 },
@@ -849,6 +1246,8 @@ export default function InventarisasiOverviewPage() {
           { id: "capability-irrigator", label: "Capability Irrigator", icon: Activity },
           { id: "rekapitulasi-pipa", label: "Rekapitulasi Pipa Irigasi", icon: Cylinder },
           { id: "kalibrasi-engine", label: "Kalibrasi Engine", icon: Gauge },
+          { id: "serah-terima-wilayah", label: "Serah Terima FS ke Wilayah", icon: ClipboardCheck },
+          { id: "posisi-unit-fs", label: "Stay FS vs Di Wilayah", icon: MapPin },
         ].map((item) => {
           const Icon = item.icon;
           const active = activeSection === item.id;
@@ -1078,14 +1477,14 @@ export default function InventarisasiOverviewPage() {
                 <table className="w-full text-xs text-left border-collapse">
                   <thead className="bg-[#145E2E] text-white">
                     <tr>
-                      <th className="py-2 px-3 font-semibold border border-[#2B7A46]">Area</th>
-                      <th className="py-2 px-3 font-semibold border border-[#2B7A46]">Jenis Pipa</th>
-                      <th className="py-2 px-2.5 font-semibold border border-[#2B7A46]">UoM</th>
-                      <th className="py-2 px-2.5 text-right font-semibold border border-[#2B7A46]">Good</th>
-                      <th className="py-2 px-2.5 text-right font-semibold border border-[#2B7A46]">Average</th>
-                      <th className="py-2 px-2.5 text-right font-semibold border border-[#2B7A46]">Poor</th>
-                      <th className="py-2 px-2.5 text-right font-semibold border border-[#2B7A46]">Reject</th>
-                      <th className="py-2 px-3 text-right font-semibold border border-[#2B7A46]">Grand Total</th>
+                      <th className="py-2 px-3 text-center font-semibold border border-[#2B7A46]">Area</th>
+                      <th className="py-2 px-3 text-center font-semibold border border-[#2B7A46]">Jenis Pipa</th>
+                      <th className="py-2 px-2.5 text-center font-semibold border border-[#2B7A46]">UoM</th>
+                      <th className="py-2 px-2.5 text-center font-semibold border border-[#2B7A46]">Good</th>
+                      <th className="py-2 px-2.5 text-center font-semibold border border-[#2B7A46]">Average</th>
+                      <th className="py-2 px-2.5 text-center font-semibold border border-[#2B7A46]">Poor</th>
+                      <th className="py-2 px-2.5 text-center font-semibold border border-[#2B7A46]">Reject</th>
+                      <th className="py-2 px-3 text-center font-semibold border border-[#2B7A46]">Grand Total</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1109,13 +1508,13 @@ export default function InventarisasiOverviewPage() {
                 <table className="w-full text-xs text-left border-collapse">
                   <thead className="bg-[#145E2E] text-white">
                     <tr>
-                      <th className="py-2.5 px-3 font-semibold border border-[#2B7A46]">Total Jenis Pipa</th>
-                      <th className="py-2.5 px-2.5 font-semibold border border-[#2B7A46]">UoM</th>
-                      <th className="py-2.5 px-2.5 text-right font-semibold border border-[#2B7A46]">Good</th>
-                      <th className="py-2.5 px-2.5 text-right font-semibold border border-[#2B7A46]">Average</th>
-                      <th className="py-2.5 px-2.5 text-right font-semibold border border-[#2B7A46]">Poor</th>
-                      <th className="py-2.5 px-2.5 text-right font-semibold border border-[#2B7A46]">Reject</th>
-                      <th className="py-2.5 px-3 text-right font-semibold border border-[#2B7A46]">Grand Total</th>
+                      <th className="py-2.5 px-3 text-center font-semibold border border-[#2B7A46]">Total Jenis Pipa</th>
+                      <th className="py-2.5 px-2.5 text-center font-semibold border border-[#2B7A46]">UoM</th>
+                      <th className="py-2.5 px-2.5 text-center font-semibold border border-[#2B7A46]">Good</th>
+                      <th className="py-2.5 px-2.5 text-center font-semibold border border-[#2B7A46]">Average</th>
+                      <th className="py-2.5 px-2.5 text-center font-semibold border border-[#2B7A46]">Poor</th>
+                      <th className="py-2.5 px-2.5 text-center font-semibold border border-[#2B7A46]">Reject</th>
+                      <th className="py-2.5 px-3 text-center font-semibold border border-[#2B7A46]">Grand Total</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1170,11 +1569,11 @@ export default function InventarisasiOverviewPage() {
                 <table className="w-full text-xs text-left border-collapse">
                   <thead className="bg-[#145E2E] text-white">
                     <tr>
-                      <th className="py-2 px-3 font-semibold border border-[#2B7A46]">Engine</th>
-                      <th className="py-2 px-2 text-right font-semibold border border-[#2B7A46]">Kijung</th>
-                      <th className="py-2 px-2 text-right font-semibold border border-[#2B7A46]">Lakop</th>
-                      <th className="py-2 px-2 text-right font-semibold border border-[#2B7A46]">Div 2</th>
-                      <th className="py-2 px-2 text-right font-semibold border border-[#2B7A46]">Total</th>
+                      <th className="py-2 px-3 text-center font-semibold border border-[#2B7A46]">Engine</th>
+                      <th className="py-2 px-2 text-center font-semibold border border-[#2B7A46]">Kijung</th>
+                      <th className="py-2 px-2 text-center font-semibold border border-[#2B7A46]">Lakop</th>
+                      <th className="py-2 px-2 text-center font-semibold border border-[#2B7A46]">Div 2</th>
+                      <th className="py-2 px-2 text-center font-semibold border border-[#2B7A46]">Total</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1195,11 +1594,11 @@ export default function InventarisasiOverviewPage() {
                 <table className="w-full text-xs text-left border-collapse">
                   <thead className="bg-[#145E2E] text-white">
                     <tr>
-                      <th className="py-2 px-3 font-semibold border border-[#2B7A46]">Cover Unit</th>
-                      <th className="py-2 px-2 text-right font-semibold border border-[#2B7A46]">Kijung</th>
-                      <th className="py-2 px-2 text-right font-semibold border border-[#2B7A46]">Lakop</th>
-                      <th className="py-2 px-2 text-right font-semibold border border-[#2B7A46]">Div 2</th>
-                      <th className="py-2 px-2 text-right font-semibold border border-[#2B7A46]">%</th>
+                      <th className="py-2 px-3 text-center font-semibold border border-[#2B7A46]">Cover Unit</th>
+                      <th className="py-2 px-2 text-center font-semibold border border-[#2B7A46]">Kijung</th>
+                      <th className="py-2 px-2 text-center font-semibold border border-[#2B7A46]">Lakop</th>
+                      <th className="py-2 px-2 text-center font-semibold border border-[#2B7A46]">Div 2</th>
+                      <th className="py-2 px-2 text-center font-semibold border border-[#2B7A46]">%</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1226,10 +1625,10 @@ export default function InventarisasiOverviewPage() {
                 <table className="w-full text-xs text-left border-collapse">
                   <thead className="bg-[#145E2E] text-white">
                     <tr>
-                      <th className="py-2 px-3 font-semibold border border-[#2B7A46]">Area</th>
-                      <th className="py-2 px-3 font-semibold border border-[#2B7A46]">Jenis</th>
-                      <th className="py-2 px-2.5 text-right font-semibold border border-[#2B7A46]">Good-Avg</th>
-                      <th className="py-2 px-2.5 text-right font-semibold border border-[#2B7A46]">Good-Poor</th>
+                      <th className="py-2 px-3 text-center font-semibold border border-[#2B7A46]">Area</th>
+                      <th className="py-2 px-3 text-center font-semibold border border-[#2B7A46]">Jenis</th>
+                      <th className="py-2 px-2.5 text-center font-semibold border border-[#2B7A46]">Good-Avg</th>
+                      <th className="py-2 px-2.5 text-center font-semibold border border-[#2B7A46]">Good-Poor</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1260,6 +1659,16 @@ export default function InventarisasiOverviewPage() {
               reservoir={data?.kalibrasiSummary?.reservoir ?? []}
               total={data?.kalibrasiSummary?.total ?? []}
             />
+          </div>
+
+          {/* Serah Terima FS ke Wilayah — Grafik + Tabel Rekapitulasi (Semua Area & Role) */}
+          <div id="serah-terima-wilayah" className="scroll-mt-24">
+            <SerahTerimaWilayahSection data={data?.serahTerimaWilayah} />
+          </div>
+
+          {/* Posisi Aset: Stay di FS vs Keluar di Wilayah (Engine, Irrigator, Pipa) */}
+          <div id="posisi-unit-fs" className="scroll-mt-24">
+            <PosisiUnitFsWilayahSection data={data?.posisiUnitFsWilayah} />
           </div>
         </>
       )}

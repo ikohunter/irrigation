@@ -16,6 +16,7 @@ import {
   AlertTriangle,
   Wallet,
   Settings,
+  MapPin,
   ChevronLeft,
   ChevronRight,
   X,
@@ -38,12 +39,14 @@ const SIDEBAR_ITEMS: SidebarNavItem[] = [
   { label: "Monitoring Solar", href: "/dashboard/monitoring-solar", icon: Fuel },
   { label: "Dashboard", href: "/dashboard/inventarisasi", icon: LayoutDashboard, exact: true, inventarisasiGroup: true },
   { label: "Inventarisasi Unit", href: "/dashboard/inventarisasi/engine", icon: Package, inventarisasiGroup: true },
-  { label: "Serah Terima", href: "/dashboard/inventarisasi/serah-terima", icon: ArrowLeftRight, inventarisasiGroup: true },
+  { label: "Serah Terima Antar FS", href: "/dashboard/inventarisasi/serah-terima", icon: ArrowLeftRight, inventarisasiGroup: true },
+  { label: "Serah Terima FS ke Wilayah", href: "/dashboard/inventarisasi/serah-terima-wilayah", icon: ClipboardCheck, inventarisasiGroup: true },
   { label: "Moving Pipa", href: "/dashboard/inventarisasi/moving-pipa", icon: MoveHorizontal, inventarisasiGroup: true },
   { label: "Data Perbaikan", href: "/dashboard/inventarisasi/perbaikan", icon: Wrench, inventarisasiGroup: true },
   { label: "Early Warning Unit", href: "/dashboard/early-warning", icon: AlertTriangle },
   { label: "Summary Cost", href: "/dashboard/summary-cost", icon: Wallet },
   { label: "Portal Inspeksi Irigasi", href: "/dashboard/inspeksi-irigasi", icon: ClipboardCheck },
+  { label: "Master Wilayah & Kode", href: "/dashboard/inventarisasi/master-wilayah", icon: MapPin, adminOnly: true, inventarisasiGroup: true },
   { label: "Pengaturan", href: "/dashboard/pengaturan", icon: Settings, adminOnly: true, inventarisasiGroup: true },
 ];
 

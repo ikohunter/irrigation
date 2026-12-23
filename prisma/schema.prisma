@@ -95,8 +95,10 @@ model Wilayah {
   movingPipaTujuan   MovingPipa[]        @relation("MovingPipaTujuan")
   inspeksiList       Inspeksi[]
   biayaList          BiayaOperasional[]
-  maintenanceList    Maintenance[]
-  kalibrasiEngines   KalibrasiEngine[]
+  maintenanceList       Maintenance[]
+  kalibrasiEngines      KalibrasiEngine[]
+  serahTerimaWilayah    SerahTerimaWilayah[]
+  wilayahLokasiFs       WilayahIrigasiFs[]
 
   @@index([deletedAt])
   @@map("wilayah")
@@ -268,6 +270,76 @@ model DetailSerahTerima {
 
   @@index([serahTerimaId])
   @@map("detail_serah_terima")
+}
+
+model SerahTerimaWilayah {
+  id                   Int                        @id @default(autoincrement())
+  nomorDokumen         String                     @unique @map("nomor_dokumen") @db.VarChar(60)
+  pg                   String                     @default("PG 1") @db.VarChar(30)
+  wilayahId            Int                        @map("wilayah_id")
+  wilayah              Wilayah                    @relation(fields: [wilayahId], references: [id])
+  fsLabel              String                     @map("fs_label") @db.VarChar(100)
+  tujuanWilayah        String                     @map("tujuan_wilayah") @db.VarChar(120)
+  tglDiserahkan        DateTime                   @map("tgl_diserahkan")
+  tglDikembalikan      DateTime?                  @map("tgl_dikembalikan")
+  praPenyerahNama      String                     @map("pra_penyerah_nama") @db.VarChar(100)
+  praPenyerahJabatan   String                     @default("Ka.Sie Field Support PG 1") @map("pra_penyerah_jabatan") @db.VarChar(100)
+  praPenerimaNama      String                     @map("pra_penerima_nama") @db.VarChar(100)
+  praPenerimaJabatan   String                     @map("pra_penerima_jabatan") @db.VarChar(100)
+  afterPenyerahNama    String?                    @map("after_penyerah_nama") @db.VarChar(100)
+  afterPenyerahJabatan String?                    @map("after_penyerah_jabatan") @db.VarChar(100)
+  afterPenerimaNama    String?                    @map("after_penerima_nama") @db.VarChar(100)
+  afterPenerimaJabatan String?                    @map("after_penerima_jabatan") @db.VarChar(100)
+  catatanKeluhan       String?                    @map("catatan_keluhan") @db.Text
+  status               String                     @default("Pra Irigasi") @db.VarChar(40)
+  createdById          Int?                       @map("created_by_id")
+  deletedAt            DateTime?                  @map("deleted_at")
+  createdAt            DateTime                   @default(now()) @map("created_at")
+  updatedAt            DateTime                   @updatedAt @map("updated_at")
+
+  details              DetailSerahTerimaWilayah[]
+
+  @@index([wilayahId])
+  @@index([tglDiserahkan])
+  @@index([deletedAt])
+  @@map("serah_terima_wilayah")
+}
+
+model DetailSerahTerimaWilayah {
+  id                   Int                 @id @default(autoincrement())
+  serahTerimaWilayahId Int                 @map("serah_terima_wilayah_id")
+  serahTerimaWilayah   SerahTerimaWilayah  @relation(fields: [serahTerimaWilayahId], references: [id], onDelete: Cascade)
+  kategoriItem         String              @map("kategori_item") @db.VarChar(40)
+  referensiId          Int?                @map("referensi_id")
+  namaItem             String              @map("nama_item") @db.VarChar(180)
+  praJumlah            Int                 @default(1) @map("pra_jumlah")
+  satuan               String              @default("unit") @db.VarChar(30)
+  praKondisi           String              @default("Normal") @map("pra_kondisi") @db.VarChar(30)
+  afterJumlah          Int?                @map("after_jumlah")
+  afterKondisi         String?             @map("after_kondisi") @db.VarChar(30)
+  varianJumlah         Int?                @map("varian_jumlah")
+  keterangan           String?             @db.VarChar(150)
+  createdAt            DateTime            @default(now()) @map("created_at")
+
+  @@index([serahTerimaWilayahId])
+  @@map("detail_serah_terima_wilayah")
+}
+
+model WilayahIrigasiFs {
+  id          Int       @id @default(autoincrement())
+  wilayahId   Int       @map("wilayah_id")
+  wilayah     Wilayah   @relation(fields: [wilayahId], references: [id])
+  kodeWilayah String    @map("kode_wilayah") @db.VarChar(30)
+  kodeLokasi  String    @map("kode_lokasi") @db.VarChar(120)
+  namaLokasi  String?   @map("nama_lokasi") @db.VarChar(150)
+  deletedAt   DateTime? @map("deleted_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  @@unique([wilayahId, kodeLokasi])
+  @@index([wilayahId])
+  @@index([deletedAt])
+  @@map("wilayah_irigasi_fs")
 }
 
 model MovingPipa {

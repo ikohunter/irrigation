@@ -38,9 +38,10 @@ export const authOptions: NextAuthOptions = {
               wilayah: true,
             },
           });
-        } catch {
+        } catch (err) {
+          console.error("Auth DB error:", err);
           throw new Error(
-            "Tidak dapat terhubung ke database MySQL (port 3306). Pastikan MySQL di XAMPP sudah dijalankan."
+            "Tidak dapat terhubung ke database Supabase. Periksa koneksi internet atau konfigurasi DATABASE_URL."
           );
         }
 

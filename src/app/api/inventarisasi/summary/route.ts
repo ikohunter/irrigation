@@ -9,8 +9,15 @@ const ENGINE_TIPES = ["DEC", "DED", "DEM", "IBN", "SPC", "SPM", "SPE"] as const;
 const GRADES = ["Good", "Average", "Poor"] as const;
 
 export async function GET() {
-  const [engines, irrigators, pipas, totalSerahTerima, totalMovingPipa, recentLogs] =
-    await Promise.all([
+  const [
+    engines,
+    irrigators,
+    pipas,
+    totalSerahTerima,
+    totalMovingPipa,
+    serahTerimaWilayahRows,
+    recentLogs,
+  ] = await Promise.all([
       prisma.engine.findMany({
         where: { deletedAt: null },
         include: { wilayah: { select: { kode: true, nama: true } } },
@@ -28,6 +35,13 @@ export async function GET() {
       }),
       prisma.serahTerima.count({ where: { deletedAt: null } }),
       prisma.movingPipa.count({ where: { deletedAt: null } }),
+      prisma.serahTerimaWilayah.findMany({
+        where: { deletedAt: null },
+        include: {
+          wilayah: { select: { kode: true } },
+          details: { select: { kategoriItem: true, praJumlah: true } },
+        },
+      }),
       prisma.activityLog.findMany({
         where: {
           module: {
@@ -237,6 +251,98 @@ export async function GET() {
   const engineReadyCount = readyEngines.length;
   const irrigatorReadyCount = irrigators.filter((i) => i.kondisi === "Ready").length;
 
+  // 8. Rekapitulasi Serah Terima FS ke Wilayah (untuk semua role: Admin, Kijung, Lakop, Divisi 2)
+  const serahTerimaWilayahByArea = AREAS.map((area) => {
+    const docs = serahTerimaWilayahRows.filter((r) => r.wilayah?.kode === area);
+    const selesai = docs.filter((r) => r.status === "Selesai").length;
+    const praIrigasi = docs.length - selesai;
+    const totalItem = docs.reduce(
+      (sum, r) => sum + r.details.reduce((s, d) => s + (d.praJumlah || 1), 0),
+      0
+    );
+    return {
+      area,
+      Selesai: selesai,
+      PraIrigasi: praIrigasi,
+      TotalDokumen: docs.length,
+      TotalItem: totalItem,
+    };
+  });
+
+  const KATEGORI_STW = ["Engine", "Irrigator", "Pipa", "Perlengkapan"] as const;
+  const serahTerimaWilayahByKategori = KATEGORI_STW.map((kategori) => {
+    const countFor = (area: string) =>
+      serahTerimaWilayahRows
+        .filter((r) => r.wilayah?.kode === area)
+        .reduce(
+          (sum, r) =>
+            sum +
+            r.details
+              .filter((d) => d.kategoriItem === kategori)
+              .reduce((s, d) => s + (d.praJumlah || 1), 0),
+          0
+        );
+    const Kijung = countFor("Kijung");
+    const Lakop = countFor("Lakop");
+    const Divisi2 = countFor("Divisi 2");
+    return {
+      kategori,
+      Kijung,
+      Lakop,
+      Divisi2,
+      Total: Kijung + Lakop + Divisi2,
+    };
+  });
+
+  // 9. Posisi Aset per FS: Stay di FS vs Keluar di Wilayah (dari dokumen Pra Irigasi aktif)
+  const activeStwRows = serahTerimaWilayahRows.filter((r) => r.status !== "Selesai");
+  const countKeluar = (area: string, kategori: "Engine" | "Irrigator" | "Pipa") =>
+    activeStwRows
+      .filter((r) => r.wilayah?.kode === area)
+      .reduce(
+        (sum, r) =>
+          sum +
+          r.details
+            .filter((d) => d.kategoriItem === kategori)
+            .reduce((s, d) => s + (d.praJumlah || 1), 0),
+        0
+      );
+
+  const posisiUnitFsWilayah = {
+    engine: AREAS.map((area) => {
+      const total = engines.filter((e) => e.wilayah?.kode === area).length;
+      const keluarDiWilayah = Math.min(total, countKeluar(area, "Engine"));
+      return {
+        area,
+        stayDiFs: Math.max(0, total - keluarDiWilayah),
+        keluarDiWilayah,
+        total,
+      };
+    }),
+    irrigator: AREAS.map((area) => {
+      const total = irrigators.filter((i) => i.wilayah?.kode === area).length;
+      const keluarDiWilayah = Math.min(total, countKeluar(area, "Irrigator"));
+      return {
+        area,
+        stayDiFs: Math.max(0, total - keluarDiWilayah),
+        keluarDiWilayah,
+        total,
+      };
+    }),
+    pipa: AREAS.map((area) => {
+      const total = pipas
+        .filter((p) => p.wilayah?.kode === area && p.jenisPipa !== "PE ROL EX IRRIGATOR")
+        .reduce((sum, p) => sum + (p.good + p.average + p.poor + p.reject || p.stok), 0);
+      const keluarDiWilayah = Math.min(total, countKeluar(area, "Pipa"));
+      return {
+        area,
+        stayDiFs: Math.max(0, total - keluarDiWilayah),
+        keluarDiWilayah,
+        total,
+      };
+    }),
+  };
+
   return NextResponse.json({
     stats: {
       totalEngine: engines.length,
@@ -256,6 +362,7 @@ export async function GET() {
       pipaBtgTotal,
       peRolTotal,
       totalSerahTerima,
+      totalSerahTerimaWilayah: serahTerimaWilayahRows.length,
       totalMovingPipa,
     },
     kesiapanEngine: {
@@ -297,6 +404,17 @@ export async function GET() {
       irrigators: fadaIrrigators,
     },
     statuses: ENGINE_STATUSES,
+    serahTerimaWilayah: {
+      byArea: serahTerimaWilayahByArea,
+      byKategori: serahTerimaWilayahByKategori,
+      totals: {
+        totalDokumen: serahTerimaWilayahRows.length,
+        selesai: serahTerimaWilayahRows.filter((r) => r.status === "Selesai").length,
+        praIrigasi: serahTerimaWilayahRows.filter((r) => r.status !== "Selesai").length,
+        totalItem: serahTerimaWilayahByArea.reduce((s, a) => s + a.TotalItem, 0),
+      },
+    },
+    posisiUnitFsWilayah,
     recentLogs,
   });
 }
