@@ -342,28 +342,105 @@ export default function DataPerbaikanPage() {
         </select>
       </div>
 
-      {/* Table */}
-      <div className="bg-white rounded-xl border border-[#E3EBE3] overflow-hidden">
-        <div className="overflow-x-auto">
+      {/* Mobile Card List (< md) */}
+      <div className="md:hidden space-y-3 mb-4">
+        {loading ? (
+          <div className="bg-white rounded-xl border border-[#E3EBE3] p-6 text-center text-xs text-[#737D75]">
+            Memuat data perbaikan...
+          </div>
+        ) : rows.length === 0 ? (
+          <div className="bg-white rounded-xl border border-[#E3EBE3] p-6 text-center text-xs text-[#737D75]">
+            Belum ada catatan perbaikan unit.
+          </div>
+        ) : (
+          rows.map((r, idx) => (
+            <div
+              key={r.id}
+              className="bg-white rounded-xl border-[1.5px] border-[#8FA896] p-3.5 shadow-2xs space-y-2 text-xs"
+            >
+              <div className="flex items-start justify-between gap-2 border-b border-[#E3EBE3] pb-2">
+                <div>
+                  <span className="text-[11px] font-semibold text-[#737D75]">
+                    #{(page - 1) * 20 + idx + 1} &bull; {formatDateID(r.tanggal)}
+                  </span>
+                  <p className="font-bold text-[#145E2E] text-sm mt-0.5">
+                    {r.kategoriUnit} {r.engine?.kodeUnit || r.irrigator?.kodeUnit || "-"}
+                  </p>
+                  <p className="text-[11px] text-[#737D75]">
+                    Area: <strong className="text-[#26352A]">{r.wilayah?.kode || "-"}</strong> &bull; User: {r.username || "-"}
+                  </p>
+                </div>
+                <span
+                  className={`shrink-0 inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                    r.status === "Selesai"
+                      ? "bg-[#E8F5E9] text-[#145E2E]"
+                      : "bg-[#FFE477] text-[#5C4500]"
+                  }`}
+                >
+                  {r.status}
+                </span>
+              </div>
+
+              <div className="space-y-1">
+                <p className="font-semibold text-[#26352A]">{r.jenisPerawatan}</p>
+                <p className="text-[11px] text-[#737D75]">
+                  Sparepart: <span className="text-[#26352A]">{r.sparepart || "-"}</span>
+                </p>
+                <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-[#737D75] pt-0.5">
+                  <span>Tgl Kerja: <strong className="text-[#26352A]">{formatDateID(r.tanggalPengerjaan)}</strong></span>
+                  <span>Downtime: <strong className={r.downtime === "Ya" ? "text-red-600" : "text-[#26352A]"}>{r.downtime || "Tidak"}</strong></span>
+                </div>
+              </div>
+
+              {(canEditRow(r.wilayahId) || isAdmin) && (
+                <div className="flex justify-end gap-2 pt-2 border-t border-[#E3EBE3]">
+                  {canEditRow(r.wilayahId) && (
+                    <button
+                      type="button"
+                      onClick={() => openEdit(r)}
+                      className="inline-flex items-center gap-1 rounded-md border border-[#E3EBE3] px-2.5 py-1 text-[11px] font-semibold text-[#1B7A3D] hover:bg-[#E8F5E9] cursor-pointer"
+                    >
+                      <Pencil className="h-3.5 w-3.5" /> Edit
+                    </button>
+                  )}
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(r)}
+                      className="inline-flex items-center gap-1 rounded-md border border-red-200 px-2.5 py-1 text-[11px] font-semibold text-red-600 hover:bg-red-50 cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" /> Hapus
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Table (md and up) */}
+      <div className="bg-white rounded-xl border-[1.5px] border-[#8FA896] overflow-hidden shadow-2xs">
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
-            <thead className="bg-[#E8F5E9] border-b border-[#E3EBE3] text-[#26352A]">
+            <thead className="bg-[#145E2E] text-white">
               <tr>
-                <th className="py-3 px-3 font-semibold w-11 text-center">No</th>
-                <th className="py-3 px-3 font-semibold">Tanggal Rusak</th>
-                <th className="py-3 px-3 font-semibold">Username</th>
-                <th className="py-3 px-3 font-semibold">Unit</th>
-                <th className="py-3 px-3 font-semibold">Kode Engine</th>
-                <th className="py-3 px-3 font-semibold">Kode Irigator</th>
-                <th className="py-3 px-3 font-semibold">Area</th>
-                <th className="py-3 px-3 font-semibold">Aktivitas</th>
-                <th className="py-3 px-3 font-semibold">Sparepart Digunakan</th>
-                <th className="py-3 px-3 font-semibold">Tgl Pengerjaan</th>
-                <th className="py-3 px-3 font-semibold">Downtime?</th>
-                <th className="py-3 px-3 font-semibold">Status</th>
-                <th className="py-3 px-3 font-semibold text-right">Aksi</th>
+                <th className="py-3 px-3 font-bold w-11 text-center whitespace-nowrap border-r border-white/15">No</th>
+                <th className="py-3 px-3 font-bold text-center whitespace-nowrap border-r border-white/15">Tanggal Rusak</th>
+                <th className="py-3 px-3 font-bold text-center whitespace-nowrap border-r border-white/15">Username</th>
+                <th className="py-3 px-3 font-bold text-center whitespace-nowrap border-r border-white/15">Unit</th>
+                <th className="py-3 px-3 font-bold text-center whitespace-nowrap border-r border-white/15">Kode Engine</th>
+                <th className="py-3 px-3 font-bold text-center whitespace-nowrap border-r border-white/15">Kode Irigator</th>
+                <th className="py-3 px-3 font-bold text-center whitespace-nowrap border-r border-white/15">Area</th>
+                <th className="py-3 px-3 font-bold text-center whitespace-nowrap border-r border-white/15">Aktivitas</th>
+                <th className="py-3 px-3 font-bold text-center whitespace-nowrap border-r border-white/15">Sparepart Digunakan</th>
+                <th className="py-3 px-3 font-bold text-center whitespace-nowrap border-r border-white/15">Tgl Pengerjaan</th>
+                <th className="py-3 px-3 font-bold text-center whitespace-nowrap border-r border-white/15">Downtime?</th>
+                <th className="py-3 px-3 font-bold text-center whitespace-nowrap border-r border-white/15">Status</th>
+                <th className="py-3 px-3 font-bold text-center whitespace-nowrap">Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E3EBE3]">
+            <tbody className="divide-y divide-[#C8D7CC]">
               {loading ? (
                 <tr><td colSpan={13} className="py-8 text-center text-[#737D75]">Memuat data perbaikan...</td></tr>
               ) : rows.length === 0 ? (
@@ -371,18 +448,18 @@ export default function DataPerbaikanPage() {
               ) : (
                 rows.map((r, idx) => (
                   <tr key={r.id} className="hover:bg-[#F6FAF6]">
-                    <td className="py-2.5 px-3 text-center text-[#737D75] font-medium">{(page - 1) * 20 + idx + 1}</td>
-                    <td className="py-2.5 px-3 whitespace-nowrap">{formatDateID(r.tanggal)}</td>
-                    <td className="py-2.5 px-3 text-[#737D75]">{r.username || "-"}</td>
-                    <td className="py-2.5 px-3 font-semibold">{r.kategoriUnit}</td>
-                    <td className="py-2.5 px-3 font-bold text-[#145E2E]">{r.engine?.kodeUnit || "-"}</td>
-                    <td className="py-2.5 px-3 font-bold text-[#145E2E]">{r.irrigator?.kodeUnit || "-"}</td>
-                    <td className="py-2.5 px-3">{r.wilayah?.kode || "-"}</td>
-                    <td className="py-2.5 px-3">{r.jenisPerawatan}</td>
-                    <td className="py-2.5 px-3 text-[#737D75]">{r.sparepart || "-"}</td>
-                    <td className="py-2.5 px-3 whitespace-nowrap">{formatDateID(r.tanggalPengerjaan)}</td>
-                    <td className="py-2.5 px-3">{r.downtime || "Tidak"}</td>
-                    <td className="py-2.5 px-3">
+                    <td className="py-2.5 px-3 text-right tabular-nums text-[#737D75] font-medium border-r border-[#E3EBE3]">{(page - 1) * 20 + idx + 1}</td>
+                    <td className="py-2.5 px-3 whitespace-nowrap border-r border-[#E3EBE3]">{formatDateID(r.tanggal)}</td>
+                    <td className="py-2.5 px-3 text-[#737D75] whitespace-nowrap border-r border-[#E3EBE3]">{r.username || "-"}</td>
+                    <td className="py-2.5 px-3 font-semibold whitespace-nowrap border-r border-[#E3EBE3]">{r.kategoriUnit}</td>
+                    <td className="py-2.5 px-3 font-bold text-[#145E2E] whitespace-nowrap border-r border-[#E3EBE3]">{r.engine?.kodeUnit || "-"}</td>
+                    <td className="py-2.5 px-3 font-bold text-[#145E2E] whitespace-nowrap border-r border-[#E3EBE3]">{r.irrigator?.kodeUnit || "-"}</td>
+                    <td className="py-2.5 px-3 whitespace-nowrap border-r border-[#E3EBE3]">{r.wilayah?.kode || "-"}</td>
+                    <td className="py-2.5 px-3 min-w-[180px] border-r border-[#E3EBE3]">{r.jenisPerawatan}</td>
+                    <td className="py-2.5 px-3 min-w-[180px] text-[#737D75] border-r border-[#E3EBE3]">{r.sparepart || "-"}</td>
+                    <td className="py-2.5 px-3 whitespace-nowrap border-r border-[#E3EBE3]">{formatDateID(r.tanggalPengerjaan)}</td>
+                    <td className="py-2.5 px-3 text-center whitespace-nowrap border-r border-[#E3EBE3]">{r.downtime || "Tidak"}</td>
+                    <td className="py-2.5 px-3 text-center whitespace-nowrap border-r border-[#E3EBE3]">
                       <span
                         className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                           r.status === "Selesai"
@@ -393,11 +470,11 @@ export default function DataPerbaikanPage() {
                         {r.status}
                       </span>
                     </td>
-                    <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                    <td className="py-2.5 px-3 text-center whitespace-nowrap">
                       {canEditRow(r.wilayahId) && (
                         <button type="button" onClick={() => openEdit(r)} className="p-1 text-[#737D75] hover:text-[#1B7A3D] cursor-pointer" title="Edit"><Pencil className="h-4 w-4" /></button>
                       )}
-                      {isAdmin && <button type="button" onClick={() => handleDelete(r)} className="p-1 text-red-500 hover:text-red-700 cursor-pointer"><Trash2 className="h-4 w-4" /></button>}
+                      {isAdmin && <button type="button" onClick={() => handleDelete(r)} className="p-1 text-red-500 hover:text-red-700 cursor-pointer" title="Hapus"><Trash2 className="h-4 w-4" /></button>}
                     </td>
                   </tr>
                 ))
@@ -405,11 +482,11 @@ export default function DataPerbaikanPage() {
             </tbody>
           </table>
         </div>
-        <div className="flex items-center justify-between px-4 py-3 border-t border-[#E3EBE3] text-xs text-[#737D75]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-3 border-t border-[#E3EBE3] bg-[#FAFDFB] text-xs text-[#737D75]">
           <span>Total {total} catatan | Halaman {page} dari {totalPages}</span>
           <div className="flex gap-2">
-            <button type="button" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className="rounded-md border border-[#E3EBE3] px-3 py-1 disabled:opacity-40 cursor-pointer">Sebelumnya</button>
-            <button type="button" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)} className="rounded-md border border-[#E3EBE3] px-3 py-1 disabled:opacity-40 cursor-pointer">Berikutnya</button>
+            <button type="button" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className="rounded-md border border-[#E3EBE3] bg-white px-3 py-1 disabled:opacity-40 cursor-pointer">Sebelumnya</button>
+            <button type="button" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)} className="rounded-md border border-[#E3EBE3] bg-white px-3 py-1 disabled:opacity-40 cursor-pointer">Berikutnya</button>
           </div>
         </div>
       </div>
