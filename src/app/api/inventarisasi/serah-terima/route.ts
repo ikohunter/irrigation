@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireAuth, requireAreaAccess, logActivity } from "@/lib/rbac";
+import { transferPipaStock } from "@/lib/pipa-transfer";
 
 const detailItemSchema = z.object({
   kategoriUnit: z.enum(["Engine", "Irrigator", "Pipa", "Aset"]),
@@ -130,48 +131,13 @@ export async function POST(req: NextRequest) {
             data: { wilayahId: header.wilayahTujuanId },
           });
         } else if (item.kategoriUnit === "Pipa" && item.referensiId) {
-          const sourcePipe = await tx.pipa.findUnique({ where: { id: item.referensiId } });
-          if (!sourcePipe || sourcePipe.deletedAt) {
-            throw new Error("Data pipa tidak ditemukan.");
-          }
-          if (sourcePipe.stok < item.jumlah) {
-            throw new Error(
-              `Stok pipa ${sourcePipe.kodePipa} tidak mencukupi (tersedia: ${sourcePipe.stok} ${sourcePipe.satuan}).`
-            );
-          }
-          await tx.pipa.update({
-            where: { id: sourcePipe.id },
-            data: { stok: sourcePipe.stok - item.jumlah },
+          await transferPipaStock(tx, {
+            pipaId: item.referensiId,
+            wilayahAsalId: header.wilayahAsalId,
+            wilayahTujuanId: header.wilayahTujuanId,
+            jumlah: item.jumlah,
+            kondisiPipa: item.kondisiSaatSerah,
           });
-
-          const existingDest = await tx.pipa.findFirst({
-            where: {
-              wilayahId: header.wilayahTujuanId,
-              jenisPipa: sourcePipe.jenisPipa,
-              deletedAt: null,
-            },
-          });
-          if (existingDest) {
-            await tx.pipa.update({
-              where: { id: existingDest.id },
-              data: { stok: existingDest.stok + item.jumlah },
-            });
-          } else {
-            await tx.pipa.create({
-              data: {
-                kodePipa: `${sourcePipe.kodePipa}-W${header.wilayahTujuanId}`,
-                jenisPipa: sourcePipe.jenisPipa,
-                diameter: sourcePipe.diameter,
-                satuan: sourcePipe.satuan,
-                stok: item.jumlah,
-                good: item.kondisiSaatSerah === "Good" || item.kondisiSaatSerah === "Baik" ? item.jumlah : 0,
-                average: item.kondisiSaatSerah === "Average" ? item.jumlah : 0,
-                poor: item.kondisiSaatSerah === "Poor" ? item.jumlah : 0,
-                wilayahId: header.wilayahTujuanId,
-                kondisi: item.kondisiSaatSerah,
-              },
-            });
-          }
         }
       }
 

@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { Search, Download, Pencil, X } from "lucide-react";
-import { InventarisasiTabs } from "@/components/inventarisasi/InventarisasiTabs";
+import { InventarisasiStickyHeader } from "@/components/inventarisasi/InventarisasiTabs";
 import { useToast } from "@/components/providers/AppProviders";
 import { useRequireAuthAction } from "@/hooks/useRequireAuthAction";
 import { exportToExcel } from "@/lib/export-utils";
@@ -124,59 +124,55 @@ export default function KalibrasiTangkiPage() {
   };
 
   return (
-    <div>
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
-        <div>
-          <h1 className="text-2xl font-bold text-[#26352A]">Kalibrasi Tangki Engine</h1>
-          <p className="text-sm text-[#737D75] mt-1">
-            Perhitungan otomatis kapasitas tangki (Panjang &times; Lebar &times; Tinggi) dan sinkronisasi ke Engine Irigasi.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() =>
-            exportToExcel(
-              rows.map((r) => ({
-                "Tipe Engine": r.tipe,
-                "Kode Unit": r.kodeUnit,
-                Area: r.area,
-                "Sumber Air": r.sumberAir,
-                "Panjang Tangki": r.panjangTangki ?? "-",
-                "Lebar Tangki": r.lebarTangki ?? "-",
-                "Tinggi Tangki": r.tinggiTangki ?? "-",
-                Total: r.totalVolume ?? "-",
-                "Tanggal Update": formatDateID(r.tanggalUpdate),
-                Username: r.username || "-",
-              })),
-              "KalibrasiTangki",
-              "kalibrasi-tangki-pg1"
-            )
-          }
-          className="inline-flex items-center gap-1.5 rounded-lg border border-[#E3EBE3] bg-white px-3 py-2 text-xs font-semibold cursor-pointer self-start"
-        >
-          <Download className="h-3.5 w-3.5 text-[#1B7A3D]" />
-          Ekspor Excel
-        </button>
-      </div>
+    <div className="flex flex-col h-[calc(100dvh-82px)] sm:h-[calc(100dvh-90px)] overflow-hidden">
+      <InventarisasiStickyHeader
+        title="Kalibrasi Tangki Engine"
+        subtitle="Perhitungan otomatis kapasitas tangki (Panjang × Lebar × Tinggi) dan sinkronisasi ke Engine Irigasi."
+        actions={
+          <button
+            type="button"
+            onClick={() =>
+              exportToExcel(
+                rows.map((r) => ({
+                  "Tipe Engine": r.tipe,
+                  "Kode Unit": r.kodeUnit,
+                  Area: r.area,
+                  "Sumber Air": r.sumberAir,
+                  "Panjang Tangki": r.panjangTangki ?? "-",
+                  "Lebar Tangki": r.lebarTangki ?? "-",
+                  "Tinggi Tangki": r.tinggiTangki ?? "-",
+                  Total: r.totalVolume ?? "-",
+                  "Tanggal Update": formatDateID(r.tanggalUpdate),
+                  Username: r.username || "-",
+                })),
+                "KalibrasiTangki",
+                "kalibrasi-tangki-pg1"
+              )
+            }
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#E3EBE3] bg-white px-3 py-1.5 text-xs font-semibold cursor-pointer"
+          >
+            <Download className="h-3.5 w-3.5 text-[#1B7A3D]" />
+            Ekspor Excel
+          </button>
+        }
+      />
 
-      <InventarisasiTabs />
-
-      <div className="bg-white rounded-xl border border-[#E3EBE3] p-4 mb-5 flex flex-col sm:flex-row gap-3">
-        <div className="relative flex-1">
-          <Search className="h-4 w-4 text-[#737D75] absolute left-3 top-1/2 -translate-y-1/2" />
+      <div className="shrink-0 bg-white rounded-xl border border-[#E3EBE3] p-2.5 sm:p-3 mb-3 flex gap-2">
+        <div className="relative flex-1 min-w-0">
+          <Search className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#737D75] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari kode unit atau tipe engine..."
-            className="w-full rounded-lg border border-[#E3EBE3] pl-9 pr-3 py-2 text-xs"
+            placeholder="Cari kode / tipe..."
+            className="w-full rounded-lg border border-[#E3EBE3] pl-8 sm:pl-9 pr-2.5 py-1.5 sm:py-2 text-xs"
           />
         </div>
         <select
           value={isAreaUser ? String(userWilayahId) : filterWilayah}
           disabled={isAreaUser}
           onChange={(e) => setFilterWilayah(e.target.value)}
-          className="rounded-lg border border-[#E3EBE3] px-3 py-2 text-xs bg-white disabled:bg-[#F6FAF6] disabled:text-[#26352A] disabled:font-semibold"
+          className="shrink-0 rounded-lg border border-[#E3EBE3] px-2.5 sm:px-3 py-1.5 sm:py-2 text-xs bg-white disabled:bg-[#F6FAF6] disabled:text-[#26352A] disabled:font-semibold"
         >
           {!isAreaUser && <option value="">Semua Area</option>}
           {wilayahList
@@ -189,23 +185,23 @@ export default function KalibrasiTangkiPage() {
         </select>
       </div>
 
-      <div className="bg-white rounded-xl border-[1.5px] border-[#8FA896] overflow-hidden">
-        <div className="overflow-x-auto">
+      <div className="flex-1 min-h-0 flex flex-col bg-white rounded-xl border-[1.5px] border-[#8FA896] overflow-hidden">
+        <div className="flex-1 min-h-0 overflow-auto">
           <table className="w-full text-left border-collapse text-xs">
-            <thead className="bg-[#145E2E] text-white">
+            <thead className="bg-[#145E2E] text-white sticky top-0 z-10">
               <tr>
-                <th className="py-3 px-3 font-semibold w-11 text-center border border-[#2B7A46]">No</th>
-                <th className="py-3 px-3 font-semibold border border-[#2B7A46]">Tipe Engine</th>
-                <th className="py-3 px-3 font-semibold border border-[#2B7A46]">Kode Unit</th>
-                <th className="py-3 px-3 font-semibold border border-[#2B7A46]">Area</th>
-                <th className="py-3 px-3 font-semibold border border-[#2B7A46]">Sumber Air</th>
-                <th className="py-3 px-3 text-right font-semibold border border-[#2B7A46]">Panjang</th>
-                <th className="py-3 px-3 text-right font-semibold border border-[#2B7A46]">Lebar</th>
-                <th className="py-3 px-3 text-right font-semibold border border-[#2B7A46]">Tinggi</th>
-                <th className="py-3 px-3 text-right font-semibold border border-[#2B7A46]">Total Volume</th>
-                <th className="py-3 px-3 font-semibold border border-[#2B7A46]">Tgl Update</th>
-                <th className="py-3 px-3 font-semibold border border-[#2B7A46]">Username</th>
-                <th className="py-3 px-3 text-right font-semibold border border-[#2B7A46]">Aksi</th>
+                <th className="py-2.5 px-2.5 font-semibold w-11 text-center whitespace-nowrap border border-[#2B7A46]">No</th>
+                <th className="py-2.5 px-2.5 font-semibold text-center whitespace-nowrap border border-[#2B7A46]">Tipe Engine</th>
+                <th className="py-2.5 px-2.5 font-semibold text-center whitespace-nowrap border border-[#2B7A46]">Kode Unit</th>
+                <th className="py-2.5 px-2.5 font-semibold text-center whitespace-nowrap border border-[#2B7A46]">Area</th>
+                <th className="py-2.5 px-2.5 font-semibold text-center whitespace-nowrap border border-[#2B7A46]">Sumber Air</th>
+                <th className="py-2.5 px-2.5 text-center font-semibold whitespace-nowrap border border-[#2B7A46]">Panjang</th>
+                <th className="py-2.5 px-2.5 text-center font-semibold whitespace-nowrap border border-[#2B7A46]">Lebar</th>
+                <th className="py-2.5 px-2.5 text-center font-semibold whitespace-nowrap border border-[#2B7A46]">Tinggi</th>
+                <th className="py-2.5 px-2.5 text-center font-semibold whitespace-nowrap border border-[#2B7A46]">Total Volume</th>
+                <th className="py-2.5 px-2.5 font-semibold text-center whitespace-nowrap border border-[#2B7A46]">Tgl Update</th>
+                <th className="py-2.5 px-2.5 font-semibold text-center whitespace-nowrap border border-[#2B7A46]">Username</th>
+                <th className="py-2.5 px-2.5 text-center font-semibold whitespace-nowrap border border-[#2B7A46]">Aksi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E3EBE3]">

@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { Plus, Search, Download, FileText, Pencil, Trash2, X } from "lucide-react";
-import { InventarisasiTabs } from "@/components/inventarisasi/InventarisasiTabs";
+import { InventarisasiStickyHeader } from "@/components/inventarisasi/InventarisasiTabs";
 import { useToast } from "@/components/providers/AppProviders";
 import { useRequireAuthAction } from "@/hooks/useRequireAuthAction";
 import { exportToExcel, exportToPDF } from "@/lib/export-utils";
@@ -51,8 +51,6 @@ export default function EnginePage() {
   const [filterSumber, setFilterSumber] = useState("");
   const [filterKondisi, setFilterKondisi] = useState("");
   const [filterGrade, setFilterGrade] = useState("");
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -80,8 +78,8 @@ export default function EnginePage() {
     setLoading(true);
     try {
       const qs = new URLSearchParams({
-        page: String(page),
-        limit: "20",
+        page: "1",
+        limit: "1000",
         ...(search ? { search } : {}),
         ...(isAreaUser && userWilayahId
           ? { wilayahId: String(userWilayahId) }
@@ -95,14 +93,13 @@ export default function EnginePage() {
       const res = await fetch(`/api/inventarisasi/engine?${qs}`);
       const json = await res.json();
       setRows(json.data ?? []);
-      setTotalPages(json.pagination?.totalPages ?? 1);
       setTotal(json.pagination?.total ?? 0);
     } catch {
       showToast("Gagal memuat data engine.", "error");
     } finally {
       setLoading(false);
     }
-  }, [page, search, filterWilayah, filterSumber, filterKondisi, filterGrade, isAreaUser, userWilayahId, showToast]);
+  }, [search, filterWilayah, filterSumber, filterKondisi, filterGrade, isAreaUser, userWilayahId, showToast]);
 
   useEffect(() => {
     fetch("/api/wilayah")
@@ -207,104 +204,99 @@ export default function EnginePage() {
   };
 
   return (
-    <div>
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
-        <div>
-          <h1 className="text-2xl font-bold text-[#26352A]">Inventarisasi Engine Irigasi</h1>
-          <p className="text-sm text-[#737D75] mt-1">
-            Data unit engine PG 1 sesuai struktur Master Data Irigasi ({total} unit).
-          </p>
-        </div>
-        <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 w-full sm:w-auto">
-          <button
-            type="button"
-            onClick={() =>
-              exportToExcel(
-                rows.map((r) => ({
-                  Tipe: r.tipe,
-                  "Kode Engine": r.kodeUnit,
-                  "Tahun Perolehan": r.tahunPerolehan || "-",
-                  "Sumber Air": r.sumberAir || "-",
-                  Area: r.wilayah.kode,
-                  Kondisi: r.kondisi,
-                  Kalibrasi: r.kalibrasi || "Belum",
-                  "Kapasitas Tangki": r.kapasitasTangki || "-",
-                  Grade: r.grade || "-",
-                  RPM: r.rpm || "-",
-                  HM: r.hm || "-",
-                  Thermal: r.thermalIndicator || "-",
-                  "Ampere/Charge": r.ampereCharge || "-",
-                  Keterangan: r.catatan || "",
-                })),
-                "EngineIrigasi",
-                "inventarisasi-engine-pg1"
-              )
-            }
-            className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#E3EBE3] bg-white px-3 py-2 text-xs font-semibold cursor-pointer"
-          >
-            <Download className="h-3.5 w-3.5 text-[#1B7A3D]" />
-            Excel
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              exportToPDF({
-                title: "Inventarisasi Engine Irigasi – Estate PG 1",
-                subtitle: `Total Data: ${total} unit`,
-                headers: ["Tipe", "Kode Engine", "Tahun", "Sumber Air", "Area", "Kondisi", "Grade", "Keterangan"],
-                rows: rows.map((r) => [
-                  r.tipe,
-                  r.kodeUnit,
-                  r.tahunPerolehan || "-",
-                  r.sumberAir || "-",
-                  r.wilayah.kode,
-                  r.kondisi,
-                  r.grade || "-",
-                  r.catatan || "-",
-                ]),
-                fileName: "laporan-engine-pg1",
-              })
-            }
-            className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#E3EBE3] bg-white px-3 py-2 text-xs font-semibold cursor-pointer"
-          >
-            <FileText className="h-3.5 w-3.5 text-[#1B7A3D]" />
-            PDF
-          </button>
-          {isAdmin && (
+    <div className="flex flex-col h-[calc(100dvh-82px)] sm:h-[calc(100dvh-90px)] overflow-hidden">
+      <InventarisasiStickyHeader
+        title="Inventarisasi Engine Irigasi"
+        subtitle={`Data unit engine PG 1 sesuai struktur Master Data Irigasi (${total} unit).`}
+        actions={
+          <>
             <button
               type="button"
-              onClick={openCreate}
-              className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#1B7A3D] hover:bg-[#145E2E] px-3.5 py-2 text-xs font-semibold text-white cursor-pointer"
+              onClick={() =>
+                exportToExcel(
+                  rows.map((r) => ({
+                    Tipe: r.tipe,
+                    "Kode Engine": r.kodeUnit,
+                    "Tahun Perolehan": r.tahunPerolehan || "-",
+                    "Sumber Air": r.sumberAir || "-",
+                    Area: r.wilayah.kode,
+                    Kondisi: r.kondisi,
+                    Kalibrasi: r.kalibrasi || "Belum",
+                    "Kapasitas Tangki": r.kapasitasTangki || "-",
+                    Grade: r.grade || "-",
+                    RPM: r.rpm || "-",
+                    HM: r.hm || "-",
+                    Thermal: r.thermalIndicator || "-",
+                    "Ampere/Charge": r.ampereCharge || "-",
+                    Keterangan: r.catatan || "",
+                  })),
+                  "EngineIrigasi",
+                  "inventarisasi-engine-pg1"
+                )
+              }
+              className="inline-flex items-center justify-center gap-1.5 rounded-md border border-[#E3EBE3] bg-white px-3 py-1.5 text-xs font-semibold cursor-pointer"
             >
-              <Plus className="h-4 w-4" />
-              Tambah Engine
+              <Download className="h-3.5 w-3.5 text-[#1B7A3D]" />
+              Excel
             </button>
-          )}
-        </div>
-      </div>
-
-      <InventarisasiTabs />
+            <button
+              type="button"
+              onClick={() =>
+                exportToPDF({
+                  title: "Inventarisasi Engine Irigasi – Estate PG 1",
+                  subtitle: `Total Data: ${total} unit`,
+                  headers: ["Tipe", "Kode Engine", "Tahun", "Sumber Air", "Area", "Kondisi", "Grade", "Keterangan"],
+                  rows: rows.map((r) => [
+                    r.tipe,
+                    r.kodeUnit,
+                    r.tahunPerolehan || "-",
+                    r.sumberAir || "-",
+                    r.wilayah.kode,
+                    r.kondisi,
+                    r.grade || "-",
+                    r.catatan || "-",
+                  ]),
+                  fileName: "laporan-engine-pg1",
+                })
+              }
+              className="inline-flex items-center justify-center gap-1.5 rounded-md border border-[#E3EBE3] bg-white px-3 py-1.5 text-xs font-semibold cursor-pointer"
+            >
+              <FileText className="h-3.5 w-3.5 text-[#1B7A3D]" />
+              PDF
+            </button>
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={openCreate}
+                className="inline-flex items-center justify-center gap-1.5 rounded-md bg-[#1B7A3D] hover:bg-[#145E2E] px-3 py-1.5 text-xs font-semibold text-white cursor-pointer"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Tambah Engine
+              </button>
+            )}
+          </>
+        }
+      />
 
       {/* Filter Bar */}
-      <div className="bg-white rounded-xl border border-[#E3EBE3] p-4 mb-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-        <div className="relative lg:col-span-1">
-          <Search className="h-4 w-4 text-[#737D75] absolute left-3 top-1/2 -translate-y-1/2" />
+      <div className="shrink-0 bg-white rounded-xl border border-[#E3EBE3] p-2.5 sm:p-3 mb-3 grid grid-cols-2 lg:grid-cols-5 gap-2">
+        <div className="relative col-span-2 lg:col-span-1">
+          <Search className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#737D75] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
-              setPage(1);
             }}
             placeholder="Cari kode / tipe..."
-            className="w-full rounded-lg border border-[#E3EBE3] pl-9 pr-3 py-2 text-xs"
+            className="w-full rounded-lg border border-[#E3EBE3] pl-8 sm:pl-9 pr-2.5 py-1.5 sm:py-2 text-xs"
           />
         </div>
         <select
           value={isAreaUser ? String(userWilayahId) : filterWilayah}
           disabled={isAreaUser}
-          onChange={(e) => { setFilterWilayah(e.target.value); setPage(1); }}
-          className="rounded-lg border border-[#E3EBE3] px-3 py-2 text-xs bg-white disabled:bg-[#F6FAF6] disabled:text-[#26352A] disabled:font-semibold"
+          onChange={(e) => setFilterWilayah(e.target.value)}
+          className="w-full rounded-lg border border-[#E3EBE3] px-2.5 sm:px-3 py-1.5 sm:py-2 text-xs bg-white disabled:bg-[#F6FAF6] disabled:text-[#26352A] disabled:font-semibold"
         >
           {!isAreaUser && <option value="">Semua Area</option>}
           {wilayahList
@@ -315,7 +307,7 @@ export default function EnginePage() {
         </select>
         <select
           value={filterSumber}
-          onChange={(e) => { setFilterSumber(e.target.value); setPage(1); }}
+          onChange={(e) => setFilterSumber(e.target.value)}
           className="rounded-lg border border-[#E3EBE3] px-3 py-2 text-xs bg-white"
         >
           <option value="">Semua Sumber Air</option>
@@ -324,7 +316,7 @@ export default function EnginePage() {
         </select>
         <select
           value={filterKondisi}
-          onChange={(e) => { setFilterKondisi(e.target.value); setPage(1); }}
+          onChange={(e) => setFilterKondisi(e.target.value)}
           className="rounded-lg border border-[#E3EBE3] px-3 py-2 text-xs bg-white"
         >
           <option value="">Semua Kondisi</option>
@@ -335,7 +327,7 @@ export default function EnginePage() {
         </select>
         <select
           value={filterGrade}
-          onChange={(e) => { setFilterGrade(e.target.value); setPage(1); }}
+          onChange={(e) => setFilterGrade(e.target.value)}
           className="rounded-lg border border-[#E3EBE3] px-3 py-2 text-xs bg-white"
         >
           <option value="">Semua Grade</option>
@@ -346,24 +338,24 @@ export default function EnginePage() {
       </div>
 
       {/* Table */}
-      <div className="bg-white rounded-xl border-[1.5px] border-[#8FA896] overflow-hidden">
-        <div className="overflow-x-auto">
+      <div className="flex-1 min-h-0 flex flex-col bg-white rounded-xl border-[1.5px] border-[#8FA896] overflow-hidden">
+        <div className="flex-1 min-h-0 overflow-auto">
           <table className="w-full text-left border-collapse text-xs">
-            <thead className="bg-[#145E2E] text-white">
+            <thead className="bg-[#145E2E] text-white sticky top-0 z-10">
               <tr>
-                <th className="py-3 px-3 font-semibold w-11 text-center border border-[#2B7A46]">No</th>
-                <th className="py-3 px-3 font-semibold border border-[#2B7A46]">Tipe</th>
-                <th className="py-3 px-3 font-semibold border border-[#2B7A46]">Kode Engine</th>
-                <th className="py-3 px-3 font-semibold text-right border border-[#2B7A46]">Tahun</th>
-                <th className="py-3 px-3 font-semibold border border-[#2B7A46]">Sumber Air</th>
-                <th className="py-3 px-3 font-semibold border border-[#2B7A46]">Area</th>
-                <th className="py-3 px-3 font-semibold border border-[#2B7A46]">Kondisi</th>
-                <th className="py-3 px-3 font-semibold border border-[#2B7A46]">Grade</th>
-                <th className="py-3 px-3 font-semibold border border-[#2B7A46]">Kalibrasi</th>
-                <th className="py-3 px-3 font-semibold text-right border border-[#2B7A46]">Tangki (L)</th>
-                <th className="py-3 px-3 font-semibold border border-[#2B7A46]">Indikator (RPM/HM/T/A)</th>
-                <th className="py-3 px-3 font-semibold border border-[#2B7A46]">Keterangan</th>
-                <th className="py-3 px-3 font-semibold text-right border border-[#2B7A46]">Aksi</th>
+                <th className="py-2.5 px-2.5 font-semibold w-10 text-center whitespace-nowrap border border-[#2B7A46]">No</th>
+                <th className="py-2.5 px-2.5 font-semibold text-center whitespace-nowrap border border-[#2B7A46]">Tipe</th>
+                <th className="py-2.5 px-2.5 font-semibold text-center whitespace-nowrap border border-[#2B7A46]">Kode Engine</th>
+                <th className="py-2.5 px-2.5 font-semibold text-center whitespace-nowrap border border-[#2B7A46]">Tahun</th>
+                <th className="py-2.5 px-2.5 font-semibold text-center whitespace-nowrap border border-[#2B7A46]">Sumber Air</th>
+                <th className="py-2.5 px-2.5 font-semibold text-center whitespace-nowrap border border-[#2B7A46]">Area</th>
+                <th className="py-2.5 px-2.5 font-semibold text-center whitespace-nowrap border border-[#2B7A46]">Kondisi</th>
+                <th className="py-2.5 px-2.5 font-semibold text-center whitespace-nowrap border border-[#2B7A46]">Grade</th>
+                <th className="py-2.5 px-2.5 font-semibold text-center whitespace-nowrap border border-[#2B7A46]">Kalibrasi</th>
+                <th className="py-2.5 px-2.5 font-semibold text-center whitespace-nowrap border border-[#2B7A46]">Tangki (L)</th>
+                <th className="py-2.5 px-2.5 font-semibold text-center whitespace-nowrap border border-[#2B7A46]">Indikator (RPM/HM/T/A)</th>
+                <th className="py-2.5 px-2.5 font-semibold text-center whitespace-nowrap border border-[#2B7A46]">Keterangan</th>
+                <th className="py-2.5 px-2.5 font-semibold text-center whitespace-nowrap border border-[#2B7A46]">Aksi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E3EBE3]">
@@ -378,13 +370,13 @@ export default function EnginePage() {
               ) : (
                 rows.map((r, idx) => (
                   <tr key={r.id} className="hover:bg-[#F6FAF6]">
-                    <td className="py-2.5 px-3 text-center text-[#737D75] font-medium">{(page - 1) * 20 + idx + 1}</td>
-                    <td className="py-2.5 px-3 font-semibold">{r.tipe}</td>
-                    <td className="py-2.5 px-3 font-bold text-[#145E2E]">{r.kodeUnit}</td>
-                    <td className="py-2.5 px-3 text-right tabular-nums text-[#737D75]">{r.tahunPerolehan || "-"}</td>
-                    <td className="py-2.5 px-3">{r.sumberAir || "-"}</td>
-                    <td className="py-2.5 px-3 font-medium">{r.wilayah?.kode}</td>
-                    <td className="py-2.5 px-3">
+                    <td className="py-2 px-2.5 text-center text-[#737D75] font-medium">{idx + 1}</td>
+                    <td className="py-2 px-2.5 font-semibold whitespace-nowrap">{r.tipe}</td>
+                    <td className="py-2 px-2.5 font-bold text-[#145E2E] whitespace-nowrap">{r.kodeUnit}</td>
+                    <td className="py-2 px-2.5 text-right tabular-nums text-[#737D75] whitespace-nowrap">{r.tahunPerolehan || "-"}</td>
+                    <td className="py-2 px-2.5 whitespace-nowrap">{r.sumberAir || "-"}</td>
+                    <td className="py-2 px-2.5 font-medium whitespace-nowrap">{r.wilayah?.kode}</td>
+                    <td className="py-2 px-2.5 whitespace-nowrap">
                       <span
                         className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                           r.kondisi === "Ready"
@@ -412,11 +404,11 @@ export default function EnginePage() {
                         {r.grade || "-"}
                       </span>
                     </td>
-                    <td className="py-2.5 px-3 text-[#737D75]">{r.kalibrasi || "Belum"}</td>
-                    <td className="py-2.5 px-3 text-right tabular-nums text-[#737D75]">
+                    <td className="py-2 px-2.5 text-[#737D75] whitespace-nowrap">{r.kalibrasi || "Belum"}</td>
+                    <td className="py-2 px-2.5 text-right tabular-nums text-[#737D75] whitespace-nowrap">
                       {r.kapasitasTangki ? Number(r.kapasitasTangki).toLocaleString("id-ID") : "-"}
                     </td>
-                    <td className="py-2.5 px-3 text-[11px] whitespace-nowrap">
+                    <td className="py-2 px-2.5 text-[11px] whitespace-nowrap">
                       {[r.rpm, r.hm, r.thermalIndicator, r.ampereCharge].map((ind, idx) => (
                         <span
                           key={idx}
@@ -428,8 +420,8 @@ export default function EnginePage() {
                         </span>
                       ))}
                     </td>
-                    <td className="py-2.5 px-3 text-[#737D75] max-w-[140px] truncate">{r.catatan || "-"}</td>
-                    <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                    <td className="py-2 px-2.5 text-[#737D75] max-w-[120px] truncate">{r.catatan || "-"}</td>
+                    <td className="py-2 px-2.5 text-center whitespace-nowrap">
                       {canEditRow(r.wilayahId) && (
                         <button type="button" onClick={() => openEdit(r)} className="p-1 text-[#737D75] hover:text-[#1B7A3D] cursor-pointer" title="Edit">
                           <Pencil className="h-4 w-4" />
@@ -446,13 +438,6 @@ export default function EnginePage() {
               )}
             </tbody>
           </table>
-        </div>
-        <div className="flex items-center justify-between px-4 py-3 border-t border-[#E3EBE3] text-xs text-[#737D75]">
-          <span>Total {total} unit | Halaman {page} dari {totalPages}</span>
-          <div className="flex gap-2">
-            <button type="button" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className="rounded-md border border-[#E3EBE3] px-3 py-1 disabled:opacity-40 cursor-pointer">Sebelumnya</button>
-            <button type="button" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)} className="rounded-md border border-[#E3EBE3] px-3 py-1 disabled:opacity-40 cursor-pointer">Berikutnya</button>
-          </div>
         </div>
       </div>
 

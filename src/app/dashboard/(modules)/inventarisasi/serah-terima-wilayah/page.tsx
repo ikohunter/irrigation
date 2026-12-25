@@ -652,17 +652,17 @@ export default function SerahTerimaWilayahPage() {
   );
 
   return (
-    <div>
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
-        <div>
-          <h1 className="text-2xl font-bold text-[#26352A]">
+    <div className="flex flex-col h-[calc(100dvh-82px)] sm:h-[calc(100dvh-90px)] overflow-hidden">
+      <div className="shrink-0 -mx-2.5 sm:-mx-4 lg:-mx-5 px-2.5 sm:px-4 lg:px-5 pb-2.5 mb-2.5 bg-[#F6FAF6] border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div className="min-w-0">
+          <h1 className="text-lg sm:text-xl font-bold text-[#26352A] truncate">
             Serah Terima FS ke Wilayah
           </h1>
-          <p className="text-sm text-[#737D75] mt-1">
+          <p className="hidden md:block text-xs sm:text-sm text-[#737D75] truncate">
             Serah terima unit &amp; peralatan irigasi Pra dan After Irigasi dari Field Support ke Wilayah (Doc. F/NS/PLT/FM/FS.08).
           </p>
         </div>
-        <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto shrink-0">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
           {isAdmin && (
             <button
               type="button"
@@ -674,10 +674,10 @@ export default function SerahTerimaWilayahPage() {
                 });
                 setLokasiModalOpen(true);
               }}
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#1B7A3D]/40 bg-[#E8F5E9] hover:bg-[#1B7A3D] text-[#145E2E] hover:text-white px-3.5 py-2 text-xs font-semibold whitespace-nowrap transition cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 rounded-md border border-[#1B7A3D]/40 bg-[#E8F5E9] hover:bg-[#1B7A3D] text-[#145E2E] hover:text-white px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition cursor-pointer"
             >
               <MapPin className="h-3.5 w-3.5 shrink-0" />
-              Kelola Wilayah &amp; Lokasi (Admin)
+              Kelola Lokasi (Admin)
             </button>
           )}
           <button
@@ -698,7 +698,7 @@ export default function SerahTerimaWilayahPage() {
                 docNo: "F/NS/PLT/FM/FS.08",
               })
             }
-            className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#E3EBE3] bg-white px-3.5 py-2 text-xs font-semibold whitespace-nowrap cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 rounded-md border border-[#E3EBE3] bg-white px-3 py-1.5 text-xs font-semibold whitespace-nowrap cursor-pointer"
           >
             <FileText className="h-3.5 w-3.5 shrink-0 text-[#1B7A3D]" />
             Ekspor PDF
@@ -706,31 +706,31 @@ export default function SerahTerimaWilayahPage() {
           <button
             type="button"
             onClick={openCreateModal}
-            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#1B7A3D] hover:bg-[#145E2E] px-3.5 py-2 text-xs font-semibold text-white whitespace-nowrap cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 rounded-md bg-[#1B7A3D] hover:bg-[#145E2E] px-3 py-1.5 text-xs font-semibold text-white whitespace-nowrap cursor-pointer"
           >
-            <Plus className="h-4 w-4 shrink-0" />
+            <Plus className="h-3.5 w-3.5 shrink-0" />
             Buat Serah Terima FS ke Wilayah
           </button>
         </div>
       </div>
 
       {/* Filter Bar */}
-      <div className="bg-white rounded-xl border border-[#E3EBE3] p-4 mb-5 flex flex-col sm:flex-row gap-3">
-        <div className="relative flex-1">
-          <Search className="h-4 w-4 text-[#737D75] absolute left-3 top-1/2 -translate-y-1/2" />
+      <div className="shrink-0 bg-white rounded-xl border border-[#E3EBE3] p-2.5 sm:p-3 mb-3 flex gap-2">
+        <div className="relative flex-1 min-w-0">
+          <Search className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#737D75] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari no. dokumen, FS, tujuan wilayah, atau penanggung jawab..."
-            className="w-full rounded-lg border border-[#E3EBE3] pl-9 pr-3 py-2 text-xs focus:outline-none focus:border-[#1B7A3D]"
+            placeholder="Cari no. dokumen, FS, tujuan wilayah..."
+            className="w-full rounded-lg border border-[#E3EBE3] pl-8 sm:pl-9 pr-2.5 py-1.5 sm:py-2 text-xs focus:outline-none focus:border-[#1B7A3D]"
           />
         </div>
         <select
           value={isAreaUser ? String(userWilayahId) : filterWilayah}
           disabled={isAreaUser}
           onChange={(e) => setFilterWilayah(e.target.value)}
-          className="rounded-lg border border-[#E3EBE3] px-3 py-2 text-xs bg-white disabled:bg-[#F6FAF6] disabled:font-semibold"
+          className="shrink-0 rounded-lg border border-[#E3EBE3] px-2.5 sm:px-3 py-1.5 sm:py-2 text-xs bg-white disabled:bg-[#F6FAF6] disabled:font-semibold"
         >
           {!isAreaUser && <option value="">Semua FS</option>}
           {wilayahList
@@ -744,18 +744,18 @@ export default function SerahTerimaWilayahPage() {
       </div>
 
       {/* Table */}
-      <div className="bg-white rounded-xl border-[1.5px] border-[#8FA896] overflow-hidden">
-        <div className="overflow-x-auto">
+      <div className="flex-1 min-h-0 flex flex-col bg-white rounded-xl border-[1.5px] border-[#8FA896] overflow-hidden">
+        <div className="flex-1 min-h-0 overflow-auto">
           <table className="w-full text-left border-collapse text-xs">
-            <thead className="bg-[#145E2E] text-white">
+            <thead className="bg-[#145E2E] text-white sticky top-0 z-10">
               <tr>
-                <th className="py-3 px-3 font-semibold w-11 text-center border border-[#2B7A46]">No</th>
-                <th className="py-3 px-3 font-semibold border border-[#2B7A46]">No. Dokumen</th>
-                <th className="py-3 px-3 font-semibold border border-[#2B7A46]">FS &rarr; Wilayah Tujuan</th>
-                <th className="py-3 px-3 font-semibold border border-[#2B7A46]">Tgl Serah / Kembali</th>
-                <th className="py-3 px-3 font-semibold border border-[#2B7A46]">Item Diserahkan</th>
-                <th className="py-3 px-3 font-semibold border border-[#2B7A46]">Status</th>
-                <th className="py-3 px-3 font-semibold text-right border border-[#2B7A46]">Aksi &amp; PDF</th>
+                <th className="py-2.5 px-3 font-semibold w-11 text-center whitespace-nowrap border border-[#2B7A46]">No</th>
+                <th className="py-2.5 px-3 font-semibold text-center whitespace-nowrap border border-[#2B7A46]">No. Dokumen</th>
+                <th className="py-2.5 px-3 font-semibold text-center whitespace-nowrap border border-[#2B7A46]">FS &rarr; Wilayah Tujuan</th>
+                <th className="py-2.5 px-3 font-semibold text-center whitespace-nowrap border border-[#2B7A46]">Tgl Serah / Kembali</th>
+                <th className="py-2.5 px-3 font-semibold text-center whitespace-nowrap border border-[#2B7A46]">Item Diserahkan</th>
+                <th className="py-2.5 px-3 font-semibold text-center whitespace-nowrap border border-[#2B7A46]">Status</th>
+                <th className="py-2.5 px-3 font-semibold text-center whitespace-nowrap border border-[#2B7A46]">Aksi &amp; PDF</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E3EBE3]">

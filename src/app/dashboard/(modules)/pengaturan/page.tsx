@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { Users, MapPin, FileSpreadsheet, History, Plus, Upload, Download, ShieldAlert, Pencil, X, FileText, Save, BarChart3 } from "lucide-react";
+import { Users, MapPin, FileSpreadsheet, History, Plus, Upload, Download, ShieldAlert, Pencil, X, FileText, Save, BarChart3, Search } from "lucide-react";
 import {
   ResponsiveContainer,
   BarChart,
@@ -66,6 +66,11 @@ export default function PengaturanAdminPage() {
   const [savingUser, setSavingUser] = useState(false);
   const [importing, setImporting] = useState(false);
   const [exportingExcel, setExportingExcel] = useState(false);
+  const [downloadingTemplate, setDownloadingTemplate] = useState(false);
+  const [logSearch, setLogSearch] = useState("");
+  const [logUserFilter, setLogUserFilter] = useState("");
+  const [logModuleFilter, setLogModuleFilter] = useState("");
+  const [logActionFilter, setLogActionFilter] = useState("");
   const [importResult, setImportResult] = useState<{
     sheetsFound: string[];
     chartsDetected?: number;
@@ -133,6 +138,34 @@ export default function PengaturanAdminPage() {
       return () => clearTimeout(timer);
     }
   }, [status, session, router, loadData]);
+
+  const logFilterOptions = useMemo(() => {
+    const userNames = Array.from(
+      new Set(logs.map((l) => l.user?.name || "Sistem"))
+    ).sort();
+    const modules = Array.from(new Set(logs.map((l) => l.module))).sort();
+    const actions = Array.from(new Set(logs.map((l) => l.action))).sort();
+    return { userNames, modules, actions };
+  }, [logs]);
+
+  const filteredLogs = useMemo(() => {
+    const tokens = logSearch
+      .trim()
+      .toLowerCase()
+      .split(/\s+/)
+      .filter(Boolean);
+    return logs.filter((l) => {
+      const userName = l.user?.name || "Sistem";
+      if (logUserFilter && userName !== logUserFilter) return false;
+      if (logModuleFilter && l.module !== logModuleFilter) return false;
+      if (logActionFilter && l.action !== logActionFilter) return false;
+      if (tokens.length > 0) {
+        const hay = `${userName} ${l.user?.username ?? ""} ${l.module} ${l.action} ${l.details ?? ""} ${formatDateTimeID(l.createdAt)}`.toLowerCase();
+        return tokens.every((t) => hay.includes(t));
+      }
+      return true;
+    });
+  }, [logs, logSearch, logUserFilter, logModuleFilter, logActionFilter]);
 
   if (status === "loading" || session?.user?.role !== "ADMIN") {
     return (
@@ -242,67 +275,68 @@ export default function PengaturanAdminPage() {
   };
 
   return (
-    <div>
-      <div className="mb-5">
-        <h1 className="text-2xl font-bold text-[#26352A]">Pengaturan Sistem (Admin)</h1>
-        <p className="text-sm text-[#737D75] mt-1">
-          Kelola akun pengguna, hak akses, master wilayah, impor Master Data Irigasi.xlsx, dan audit log.
-        </p>
+    <div className="flex flex-col h-[calc(100dvh-82px)] sm:h-[calc(100dvh-90px)] overflow-hidden">
+      <div className="shrink-0 -mx-2.5 sm:-mx-4 lg:-mx-5 px-2.5 sm:px-4 lg:px-5 pb-2.5 mb-3 bg-[#F6FAF6] border-b border-slate-200">
+        <div className="mb-2.5">
+          <h1 className="text-lg sm:text-xl font-bold text-[#26352A] truncate">Pengaturan Sistem (Admin)</h1>
+          <p className="hidden md:block text-xs sm:text-sm text-[#737D75] truncate">
+            Kelola akun pengguna, hak akses, master wilayah, impor Master Data Irigasi.xlsx, dan audit log.
+          </p>
+        </div>
+
+        <div className="grid grid-rows-2 grid-flow-col auto-cols-max sm:flex sm:flex-wrap sm:items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
+          {[
+            { id: "users", label: "Manajemen Pengguna", icon: Users },
+            { id: "wilayah", label: "Master Wilayah", icon: MapPin },
+            { id: "excel", label: "Impor & Ekspor Master Excel", icon: FileSpreadsheet },
+            { id: "pdf", label: "Kop & TTD PDF", icon: FileText },
+            { id: "logs", label: "Audit Log Aktivitas", icon: History },
+          ].map((item) => {
+            const Icon = item.icon;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setTab(item.id as typeof tab)}
+                title={item.label}
+                className={`inline-flex items-center justify-start gap-1.5 rounded-md px-3 py-1.5 text-xs sm:text-[13px] font-semibold whitespace-nowrap transition cursor-pointer ${
+                  tab === item.id
+                    ? "bg-[#1B7A3D] text-white shadow-xs"
+                    : "bg-white border border-slate-200 text-[#737D75] hover:text-[#26352A] hover:bg-[#E8F5E9]/60"
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5 shrink-0" />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 mb-6 border-b border-slate-200 pb-3">
-        {[
-          { id: "users", label: "Manajemen Pengguna", icon: Users },
-          { id: "wilayah", label: "Master Wilayah", icon: MapPin },
-          { id: "excel", label: "Impor & Ekspor Master Excel", icon: FileSpreadsheet },
-          { id: "pdf", label: "Kop & TTD PDF", icon: FileText },
-          { id: "logs", label: "Audit Log Aktivitas", icon: History },
-        ].map((item, idx, arr) => {
-          const Icon = item.icon;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setTab(item.id as typeof tab)}
-              title={item.label}
-              className={`w-full sm:w-auto inline-flex items-center justify-center sm:justify-start gap-2 rounded-lg px-3 py-2 text-[11px] sm:text-xs font-semibold transition cursor-pointer ${
-                idx === arr.length - 1 ? "col-span-2 sm:col-span-1" : ""
-              } ${
-                tab === item.id
-                  ? "bg-[#1B7A3D] text-white shadow-xs"
-                  : "bg-white border border-slate-200 text-[#737D75] hover:text-[#26352A] hover:bg-[#E8F5E9]/60"
-              }`}
-            >
-              <Icon className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate">{item.label}</span>
-            </button>
-          );
-        })}
-      </div>
-
+      <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
       {tab === "users" && (
-        <div className="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
-          <div className="p-4 border-b border-slate-100 flex items-center justify-between">
-            <h2 className="text-sm font-bold text-[#26352A]">Daftar Pengguna</h2>
+        <div className="flex-1 min-h-0 flex flex-col bg-white rounded-xl border-[1.5px] border-[#8FA896] shadow-2xs overflow-hidden">
+          <div className="shrink-0 px-3.5 py-2.5 border-b border-[#E3EBE3] flex items-center justify-between gap-2">
+            <h2 className="text-xs sm:text-sm font-bold text-[#26352A]">Daftar Pengguna</h2>
             <button
               type="button"
               onClick={openCreateUser}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#1B7A3D] hover:bg-[#145E2E] text-white px-3 py-1.5 text-xs font-semibold cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-md bg-[#1B7A3D] hover:bg-[#145E2E] text-white px-3 py-1.5 text-xs font-semibold cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" />
               Tambah Pengguna
             </button>
           </div>
-          <div className="overflow-x-auto">
+          <div className="flex-1 min-h-0 overflow-auto">
             <table className="w-full text-left border-collapse text-xs">
-              <thead className="bg-[#F6FAF6] border-b border-slate-200 text-[#737D75]">
+              <thead className="bg-[#145E2E] text-white sticky top-0 z-10">
                 <tr>
-                  <th className="py-3 px-4 font-semibold">Nama & Username</th>
-                  <th className="py-3 px-4 font-semibold">Email</th>
-                  <th className="py-3 px-4 font-semibold">Hak Akses & Area</th>
-                  <th className="py-3 px-4 font-semibold">Status</th>
-                  <th className="py-3 px-4 font-semibold">Login Terakhir</th>
-                  <th className="py-3 px-4 font-semibold text-right">Aksi</th>
+                  <th className="py-2.5 px-3 font-semibold text-center whitespace-nowrap border border-[#2B7A46]">Nama &amp; Username</th>
+                  <th className="py-2.5 px-3 font-semibold text-center whitespace-nowrap border border-[#2B7A46]">Email</th>
+                  <th className="py-2.5 px-3 font-semibold text-center whitespace-nowrap border border-[#2B7A46]">Hak Akses &amp; Area</th>
+                  <th className="py-2.5 px-3 font-semibold text-center whitespace-nowrap border border-[#2B7A46]">Status</th>
+                  <th className="py-2.5 px-3 font-semibold text-center whitespace-nowrap border border-[#2B7A46]">Login Terakhir</th>
+                  <th className="py-2.5 px-3 font-semibold text-center whitespace-nowrap border border-[#2B7A46]">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -359,24 +393,24 @@ export default function PengaturanAdminPage() {
       )}
 
       {tab === "wilayah" && (
-        <div className="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
-          <div className="overflow-x-auto">
+        <div className="flex-1 min-h-0 flex flex-col bg-white rounded-xl border-[1.5px] border-[#8FA896] shadow-2xs overflow-hidden">
+          <div className="flex-1 min-h-0 overflow-auto">
             <table className="w-full text-left border-collapse text-xs">
-              <thead className="bg-[#F6FAF6] border-b border-slate-200 text-[#737D75]">
+              <thead className="bg-[#145E2E] text-white sticky top-0 z-10">
                 <tr>
-                  <th className="py-3 px-4 font-semibold">Kode Wilayah</th>
-                  <th className="py-3 px-4 font-semibold">Nama Wilayah</th>
-                  <th className="py-3 px-4 font-semibold">Estate</th>
-                  <th className="py-3 px-4 font-semibold">Luas (Ha)</th>
+                  <th className="py-2.5 px-4 font-semibold text-center whitespace-nowrap border border-[#2B7A46]">Kode Wilayah</th>
+                  <th className="py-2.5 px-4 font-semibold text-center whitespace-nowrap border border-[#2B7A46]">Nama Wilayah</th>
+                  <th className="py-2.5 px-4 font-semibold text-center whitespace-nowrap border border-[#2B7A46]">Estate</th>
+                  <th className="py-2.5 px-4 font-semibold text-center whitespace-nowrap border border-[#2B7A46]">Luas (Ha)</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {wilayah.map((w) => (
-                  <tr key={w.id}>
-                    <td className="py-3 px-4 font-bold text-[#145E2E]">{w.kode}</td>
-                    <td className="py-3 px-4 font-semibold">{w.nama}</td>
-                    <td className="py-3 px-4">{w.estate}</td>
-                    <td className="py-3 px-4">{w.luasHa ? `${w.luasHa} Ha` : "-"}</td>
+                  <tr key={w.id} className="hover:bg-[#F6FAF6]">
+                    <td className="py-2.5 px-4 font-bold text-[#145E2E] whitespace-nowrap">{w.kode}</td>
+                    <td className="py-2.5 px-4 font-semibold">{w.nama}</td>
+                    <td className="py-2.5 px-4 whitespace-nowrap">{w.estate}</td>
+                    <td className="py-2.5 px-4 text-right tabular-nums whitespace-nowrap">{w.luasHa ? `${w.luasHa} Ha` : "-"}</td>
                   </tr>
                 ))}
               </tbody>
@@ -386,8 +420,8 @@ export default function PengaturanAdminPage() {
       )}
 
       {tab === "excel" && (
-        <div className="space-y-5">
-          <div className="bg-white rounded-xl border border-slate-200 p-6 max-w-4xl">
+        <div className="flex-1 min-h-0 overflow-y-auto space-y-5 pr-0.5">
+          <div className="w-full bg-white rounded-xl border border-slate-200 p-4 sm:p-5">
             <h2 className="text-base font-bold text-[#26352A] mb-1">
               Impor & Ekspor Master Data Irigasi (.xlsx Bergrafik & Berumus)
             </h2>
@@ -399,9 +433,42 @@ export default function PengaturanAdminPage() {
               <code>KalibrasiTangki</code>, <code>KalibrasiEngine</code>, <code>ChecklistIrigator</code>, dan <code>DataPerbaikan</code>.
             </p>
 
-            <div className="flex flex-wrap gap-3">
-              <label className="inline-flex items-center gap-2 rounded-lg bg-[#1B7A3D] hover:bg-[#145E2E] text-white px-4 py-2.5 text-xs font-semibold cursor-pointer">
-                <Upload className="h-4 w-4" />
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <button
+                type="button"
+                disabled={downloadingTemplate}
+                onClick={async () => {
+                  setDownloadingTemplate(true);
+                  try {
+                    const res = await fetch("/api/admin/export-excel?template=1");
+                    if (!res.ok) throw new Error("Gagal mengunduh template Excel.");
+                    const blob = await res.blob();
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = "Template_Master_Data_Irigasi_PG1.xlsx";
+                    a.click();
+                    URL.revokeObjectURL(url);
+                    showToast("Template Master Data Excel (.xlsx) berhasil diunduh.");
+                  } catch (err: unknown) {
+                    showToast(
+                      err instanceof Error ? err.message : "Gagal mengunduh template Excel.",
+                      "error"
+                    );
+                  } finally {
+                    setDownloadingTemplate(false);
+                  }
+                }}
+                className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white hover:bg-[#F6FAF6] text-[#26352A] px-3.5 py-2.5 text-xs font-semibold transition cursor-pointer disabled:opacity-50"
+              >
+                <FileSpreadsheet className="h-4 w-4 text-[#1B7A3D] shrink-0" />
+                <span>
+                  {downloadingTemplate ? "Mengunduh Template..." : "Download Template Excel"}
+                </span>
+              </button>
+
+              <label className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#1B7A3D] hover:bg-[#145E2E] text-white px-3.5 py-2.5 text-xs font-semibold cursor-pointer">
+                <Upload className="h-4 w-4 shrink-0" />
                 <span>{importing ? "Memproses File Excel..." : "Pilih & Impor File Excel"}</span>
                 <input
                   type="file"
@@ -437,13 +504,13 @@ export default function PengaturanAdminPage() {
                     setExportingExcel(false);
                   }
                 }}
-                className="inline-flex items-center gap-2 rounded-lg border border-[#1B7A3D] bg-[#E8F5E9] hover:bg-[#1B7A3D] text-[#145E2E] hover:text-white px-4 py-2.5 text-xs font-semibold transition cursor-pointer disabled:opacity-50"
+                className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#1B7A3D] bg-[#E8F5E9] hover:bg-[#1B7A3D] text-[#145E2E] hover:text-white px-3.5 py-2.5 text-xs font-semibold transition cursor-pointer disabled:opacity-50"
               >
-                <Download className="h-4 w-4" />
+                <Download className="h-4 w-4 shrink-0" />
                 <span>
                   {exportingExcel
-                    ? "Menyiapkan Workbook & Grafik..."
-                    : "Ekspor Excel (Lengkap Grafik & Rumus)"}
+                    ? "Menyiapkan Workbook..."
+                    : "Ekspor Excel (Grafik & Rumus)"}
                 </span>
               </button>
             </div>
@@ -600,7 +667,8 @@ export default function PengaturanAdminPage() {
       )}
 
       {tab === "pdf" && (
-        <div className="bg-white rounded-xl border border-slate-200 p-6 max-w-3xl">
+        <div className="flex-1 min-h-0 overflow-y-auto pr-0.5">
+        <div className="w-full bg-white rounded-xl border border-slate-200 p-4 sm:p-5">
           <h2 className="text-base font-bold text-[#26352A] mb-1">
             Pengaturan Kotak Dokumen & Tanda Tangan PDF
           </h2>
@@ -756,38 +824,123 @@ export default function PengaturanAdminPage() {
             </div>
           </form>
         </div>
+        </div>
       )}
 
       {tab === "logs" && (
-        <div className="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead className="bg-[#F6FAF6] border-b border-slate-200 text-[#737D75]">
-                <tr>
-                  <th className="py-3 px-4 font-semibold">Waktu</th>
-                  <th className="py-3 px-4 font-semibold">Pengguna</th>
-                  <th className="py-3 px-4 font-semibold">Modul</th>
-                  <th className="py-3 px-4 font-semibold">Aksi</th>
-                  <th className="py-3 px-4 font-semibold">Detail</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {logs.map((l) => (
-                  <tr key={l.id}>
-                    <td className="py-2.5 px-4 whitespace-nowrap text-[#737D75]">
-                      {formatDateTimeID(l.createdAt)}
-                    </td>
-                    <td className="py-2.5 px-4 font-medium">{l.user?.name || "Sistem"}</td>
-                    <td className="py-2.5 px-4">{l.module}</td>
-                    <td className="py-2.5 px-4 font-semibold text-[#145E2E]">{l.action}</td>
-                    <td className="py-2.5 px-4 text-[#737D75]">{l.details || "-"}</td>
+        <div className="flex-1 min-h-0 flex flex-col gap-2.5 overflow-hidden">
+          {/* Pencarian Mendekati & Filter Pendukung Log Aktivitas */}
+          <div className="shrink-0 bg-white rounded-xl border border-[#E3EBE3] p-2.5 sm:p-3 grid grid-cols-2 lg:grid-cols-12 gap-2">
+            <div className="relative col-span-2 lg:col-span-5">
+              <Search className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#737D75] absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={logSearch}
+                onChange={(e) => setLogSearch(e.target.value)}
+                placeholder="Cari aktivitas mendekati (cth: kijung login, tangki, pipa)..."
+                className="w-full rounded-lg border border-[#E3EBE3] pl-8 sm:pl-9 pr-2.5 py-1.5 sm:py-2 text-xs focus:outline-none focus:border-[#1B7A3D]"
+              />
+            </div>
+
+            <select
+              value={logUserFilter}
+              onChange={(e) => setLogUserFilter(e.target.value)}
+              className="lg:col-span-3 w-full rounded-lg border border-[#E3EBE3] px-2.5 py-1.5 sm:py-2 text-xs bg-white"
+            >
+              <option value="">Semua Pengguna</option>
+              {logFilterOptions.userNames.map((u) => (
+                <option key={u} value={u}>
+                  {u}
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={logModuleFilter}
+              onChange={(e) => setLogModuleFilter(e.target.value)}
+              className="lg:col-span-2 w-full rounded-lg border border-[#E3EBE3] px-2.5 py-1.5 sm:py-2 text-xs bg-white"
+            >
+              <option value="">Semua Modul</option>
+              {logFilterOptions.modules.map((m) => (
+                <option key={m} value={m}>
+                  {m}
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={logActionFilter}
+              onChange={(e) => setLogActionFilter(e.target.value)}
+              className="col-span-2 lg:col-span-2 w-full rounded-lg border border-[#E3EBE3] px-2.5 py-1.5 sm:py-2 text-xs bg-white"
+            >
+              <option value="">Semua Aksi</option>
+              {logFilterOptions.actions.map((a) => (
+                <option key={a} value={a}>
+                  {a}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex-1 min-h-0 flex flex-col bg-white rounded-xl border-[1.5px] border-[#8FA896] shadow-2xs overflow-hidden">
+            <div className="flex-1 min-h-0 overflow-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead className="bg-[#145E2E] text-white sticky top-0 z-10">
+                  <tr>
+                    <th className="py-2.5 px-3 font-semibold text-center whitespace-nowrap border border-[#2B7A46]">Waktu</th>
+                    <th className="py-2.5 px-3 font-semibold text-center whitespace-nowrap border border-[#2B7A46]">Pengguna</th>
+                    <th className="py-2.5 px-3 font-semibold text-center whitespace-nowrap border border-[#2B7A46]">Modul</th>
+                    <th className="py-2.5 px-3 font-semibold text-center whitespace-nowrap border border-[#2B7A46]">Aksi</th>
+                    <th className="py-2.5 px-3 font-semibold text-center whitespace-nowrap border border-[#2B7A46]">Detail</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {filteredLogs.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="py-8 text-center text-[#737D75]">
+                        Tidak ada log aktivitas yang cocok dengan pencarian/filter.
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredLogs.map((l) => (
+                      <tr key={l.id} className="hover:bg-[#F6FAF6]">
+                        <td className="py-2.5 px-3 whitespace-nowrap text-[#737D75]">
+                          {formatDateTimeID(l.createdAt)}
+                        </td>
+                        <td className="py-2.5 px-3 font-medium whitespace-nowrap">{l.user?.name || "Sistem"}</td>
+                        <td className="py-2.5 px-3 whitespace-nowrap">{l.module}</td>
+                        <td className="py-2.5 px-3 font-semibold text-center text-[#145E2E] whitespace-nowrap">{l.action}</td>
+                        <td className="py-2.5 px-3 text-[#737D75]">{l.details || "-"}</td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+            <div className="shrink-0 px-3.5 py-2 border-t border-[#E3EBE3] bg-[#FAFDFB] text-[11px] text-[#737D75] flex flex-wrap items-center justify-between gap-2">
+              <span>
+                Menampilkan <strong className="text-[#26352A]">{filteredLogs.length}</strong> dari{" "}
+                <strong className="text-[#26352A]">{logs.length}</strong> aktivitas
+              </span>
+              {(logSearch || logUserFilter || logModuleFilter || logActionFilter) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLogSearch("");
+                    setLogUserFilter("");
+                    setLogModuleFilter("");
+                    setLogActionFilter("");
+                  }}
+                  className="font-semibold text-[#1B7A3D] hover:underline cursor-pointer"
+                >
+                  Reset Filter
+                </button>
+              )}
+            </div>
           </div>
         </div>
       )}
+      </div>
 
       {userModal && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">

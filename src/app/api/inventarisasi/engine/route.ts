@@ -42,7 +42,7 @@ export async function GET(req: NextRequest) {
   const grade = searchParams.get("grade");
   const tipe = searchParams.get("tipe");
   const page = Math.max(1, Number(searchParams.get("page") || 1));
-  const limit = Math.min(200, Math.max(1, Number(searchParams.get("limit") || 15)));
+  const limit = Math.min(1000, Math.max(1, Number(searchParams.get("limit") || 15)));
 
   const where = {
     deletedAt: null,

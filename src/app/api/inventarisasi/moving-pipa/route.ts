@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireAuth, requireAreaAccess, logActivity } from "@/lib/rbac";
+import { transferPipaStock } from "@/lib/pipa-transfer";
 
 const detailSchema = z.object({
   pipaId: z.coerce.number().int().positive(),
@@ -90,54 +91,15 @@ export async function POST(req: NextRequest) {
     const nomorReferensi = `MP-PG1-${Date.now().toString().slice(-6)}`;
 
     const created = await prisma.$transaction(async (tx) => {
-      // Validasi dan kurangi stok pipa asal, tambah/buat stok di tujuan
+      // Validasi dan kurangi stok pipa asal, tambah/buat stok di tujuan (termasuk bucket Good/Average/Poor/Reject)
       for (const item of details) {
-        const sourcePipe = await tx.pipa.findUnique({ where: { id: item.pipaId } });
-        if (!sourcePipe || sourcePipe.deletedAt) {
-          throw new Error("Data pipa sumber tidak ditemukan.");
-        }
-        if (sourcePipe.stok < item.jumlah) {
-          throw new Error(
-            `Stok pipa ${sourcePipe.kodePipa} tidak mencukupi (tersedia: ${sourcePipe.stok}).`
-          );
-        }
-
-        await tx.pipa.update({
-          where: { id: sourcePipe.id },
-          data: { stok: sourcePipe.stok - item.jumlah },
+        await transferPipaStock(tx, {
+          pipaId: item.pipaId,
+          wilayahAsalId: header.wilayahAsalId,
+          wilayahTujuanId: header.wilayahTujuanId,
+          jumlah: item.jumlah,
+          kondisiPipa: item.kondisiPipa,
         });
-
-        // Cari pipa sejenis di wilayah tujuan atau buat record stok tujuan
-        const destKode = `${sourcePipe.kodePipa}-W${header.wilayahTujuanId}`;
-        const existingDest = await tx.pipa.findFirst({
-          where: {
-            wilayahId: header.wilayahTujuanId,
-            jenisPipa: sourcePipe.jenisPipa,
-            diameter: sourcePipe.diameter,
-            deletedAt: null,
-          },
-        });
-
-        if (existingDest) {
-          await tx.pipa.update({
-            where: { id: existingDest.id },
-            data: { stok: existingDest.stok + item.jumlah },
-          });
-        } else {
-          await tx.pipa.create({
-            data: {
-              kodePipa: destKode,
-              jenisPipa: sourcePipe.jenisPipa,
-              diameter: sourcePipe.diameter,
-              panjangMeter: sourcePipe.panjangMeter,
-              stok: item.jumlah,
-              satuan: sourcePipe.satuan,
-              wilayahId: header.wilayahTujuanId,
-              kondisi: item.kondisiPipa,
-              lokasiPenyimpanan: `Pindahan dari Wilayah ID ${header.wilayahAsalId}`,
-            },
-          });
-        }
       }
 
       return tx.movingPipa.create({

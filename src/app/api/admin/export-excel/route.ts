@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { promises as fs } from "fs";
 import path from "path";
 import JSZip from "jszip";
@@ -142,12 +142,25 @@ function replaceSheetRows(
   return out;
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   const { user, errorResponse } = await requireAdmin();
   if (errorResponse || !user) return errorResponse!;
 
+  const isTemplate = new URL(req.url).searchParams.get("template") === "1";
   const templatePath = path.join(process.cwd(), "templates", "Master_Data_Irigasi_Template.xlsx");
   const templateBuf = await fs.readFile(templatePath);
+
+  if (isTemplate) {
+    return new NextResponse(new Uint8Array(templateBuf), {
+      status: 200,
+      headers: {
+        "Content-Type":
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "Content-Disposition": `attachment; filename="Template_Master_Data_Irigasi_PG1.xlsx"`,
+      },
+    });
+  }
+
   const zip = await JSZip.loadAsync(templateBuf);
 
   const [engines, irrigators, pipas, tangkiList, kalEngList, maintenanceList, inspeksiList] =

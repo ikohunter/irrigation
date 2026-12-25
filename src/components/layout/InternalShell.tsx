@@ -8,7 +8,6 @@ import {
   LayoutDashboard,
   Package,
   ArrowLeftRight,
-  MoveHorizontal,
   Wrench,
   ClipboardCheck,
   Droplets,
@@ -41,7 +40,6 @@ const SIDEBAR_ITEMS: SidebarNavItem[] = [
   { label: "Inventarisasi Unit", href: "/dashboard/inventarisasi/engine", icon: Package, inventarisasiGroup: true },
   { label: "Serah Terima Antar FS", href: "/dashboard/inventarisasi/serah-terima", icon: ArrowLeftRight, inventarisasiGroup: true },
   { label: "Serah Terima FS ke Wilayah", href: "/dashboard/inventarisasi/serah-terima-wilayah", icon: ClipboardCheck, inventarisasiGroup: true },
-  { label: "Moving Pipa", href: "/dashboard/inventarisasi/moving-pipa", icon: MoveHorizontal, inventarisasiGroup: true },
   { label: "Data Perbaikan", href: "/dashboard/inventarisasi/perbaikan", icon: Wrench, inventarisasiGroup: true },
   { label: "Early Warning Unit", href: "/dashboard/early-warning", icon: AlertTriangle },
   { label: "Summary Cost", href: "/dashboard/summary-cost", icon: Wallet },
@@ -72,7 +70,7 @@ export function InternalShell({ children }: { children: React.ReactNode }) {
         pathname.startsWith("/dashboard/inventarisasi/kalibrasi-engine")
       );
     }
-    return pathname.startsWith(item.href);
+    return pathname === item.href || pathname.startsWith(`${item.href}/`);
   };
 
   const navContent = (isMobile = false) => (
@@ -126,7 +124,7 @@ export function InternalShell({ children }: { children: React.ReactNode }) {
         onToggleMobileSidebar={() => setMobileOpen(true)}
       />
 
-      <div className="flex-1 flex max-w-[1600px] w-full mx-auto">
+      <div className="flex-1 flex w-full">
         {/* Desktop Sidebar */}
         <aside
           className={cn(
@@ -183,7 +181,7 @@ export function InternalShell({ children }: { children: React.ReactNode }) {
         )}
 
         {/* Main Content */}
-        <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8">{children}</main>
+        <main className="flex-1 min-w-0 px-2.5 py-2 sm:px-4 sm:py-3 lg:px-5 lg:py-3">{children}</main>
       </div>
     </div>
   );

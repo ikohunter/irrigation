@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { Plus, Search, Download, FileText, Printer, X } from "lucide-react";
-import { InventarisasiTabs } from "@/components/inventarisasi/InventarisasiTabs";
+import { InventarisasiStickyHeader } from "@/components/inventarisasi/InventarisasiTabs";
 import { useToast } from "@/components/providers/AppProviders";
 import { useRequireAuthAction } from "@/hooks/useRequireAuthAction";
 import { exportToExcel, exportToPDF } from "@/lib/export-utils";
@@ -562,132 +562,126 @@ export default function KalibrasiEnginePage() {
   );
 
   return (
-    <div>
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
-        <div>
-          <h1 className="text-2xl font-bold text-[#26352A]">
-            Laporan &amp; Kalibrasi Irigasi (F/FS/OFS/C.0)
-          </h1>
-          <p className="text-sm text-[#737D75] mt-1">
-            Terintegrasi dengan data Engine, Irrigator, Pipa, dan akun Area untuk hitung otomatis Debit, Kecepatan PE, Volume, dan Tebal Siram.
-          </p>
-        </div>
-        <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 w-full sm:w-auto">
-          <button
-            type="button"
-            onClick={() =>
-              exportToExcel(
-                rows.map((r) => ({
-                  "Tanggal Kalibrasi": formatDateID(r.tanggalKalibrasi),
-                  Engine: r.engine.kodeUnit,
-                  Irigator: r.irrigator?.kodeUnit || "-",
-                  Area: r.wilayah.kode,
-                  "Kedalaman Sumur (m)": r.kedalamanSumur ?? "-",
-                  "Jumlah Pipa (btg)": r.jumlahPipa ?? "-",
-                  "Jarak Eng-Irr (m)": r.jarakEngIrigator ?? "-",
-                  "Jarak Irr-Gun (m)": r.jarakIrigatorGun ?? "-",
-                  RPM: r.putaranEngineRpm ?? "-",
-                  "Tekanan (Bar)": r.tekananHoseBar ?? "-",
-                  "Debit Air (m3/Jam)": r.debitAirM3Jam ?? "-",
-                  "Kecepatan PE (m/jam)": r.kecepatanPeMJam ?? "-",
-                  "Lama Siram (Jam)": r.lamaSiramJam ?? "-",
-                  "Volume Siram (m3)": r.volumeSiramM3 ?? "-",
-                  "Tebal Siram (mm)": r.tebalSiramMm ?? "-",
-                  "Solar /Jam (L)": r.solarPerJam ?? "-",
-                  Petugas: r.username || "-",
-                })),
-                "KalibrasiEngine",
-                "laporan-kalibrasi-irigasi-pg1"
-              )
-            }
-            className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#E3EBE3] bg-white px-3 py-2 text-xs font-semibold cursor-pointer"
-          >
-            <Download className="h-3.5 w-3.5 text-[#1B7A3D]" />
-            Ekspor Excel
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              exportToPDF({
-                title: "Summary Pengukuran Kalibrasi Irigasi (F/FS/OFS/C.0) – Estate PG 1",
-                headers: [
-                  "Tgl Kalibrasi",
-                  "Engine",
-                  "Irigator",
-                  "Area",
-                  "RPM",
-                  "Bar",
-                  "Debit (m3/J)",
-                  "Kec. PE (m/J)",
-                  "Vol (m3)",
-                  "Tebal (mm)",
-                  "Solar/J",
-                ],
-                rows: rows.map((r) => [
-                  formatDateID(r.tanggalKalibrasi),
-                  r.engine.kodeUnit,
-                  r.irrigator?.kodeUnit || "-",
-                  r.wilayah.kode,
-                  String(r.putaranEngineRpm ?? "-"),
-                  String(r.tekananHoseBar ?? "-"),
-                  String(r.debitAirM3Jam ?? "-"),
-                  String(r.kecepatanPeMJam ?? "-"),
-                  String(r.volumeSiramM3 ?? "-"),
-                  String(r.tebalSiramMm ?? "-"),
-                  String(r.solarPerJam ?? "-"),
-                ]),
-                fileName: "laporan-kalibrasi-irigasi-pg1",
-                orientation: "portrait",
-                docNo: "F/FS/OFS/C.0",
-                rev: "0",
-              })
-            }
-            className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#E3EBE3] bg-white px-3 py-2 text-xs font-semibold cursor-pointer"
-          >
-            <FileText className="h-3.5 w-3.5 text-[#1B7A3D]" />
-            Ekspor PDF
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              if (!ensureAuthenticated()) return;
-              setForm((prev) => ({
-                ...prev,
-                wilayahId:
-                  !isAdmin && userWilayahId
-                    ? String(userWilayahId)
-                    : wilayahList[0]?.id
-                    ? String(wilayahList[0].id)
-                    : "",
-              }));
-              setModalOpen(true);
-            }}
-            className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#1B7A3D] hover:bg-[#145E2E] px-3.5 py-2 text-xs font-semibold text-white cursor-pointer"
-          >
-            <Plus className="h-4 w-4" />
-            Input Kalibrasi Irigasi
-          </button>
-        </div>
-      </div>
+    <div className="flex flex-col h-[calc(100dvh-82px)] sm:h-[calc(100dvh-90px)] overflow-hidden">
+      <InventarisasiStickyHeader
+        title="Laporan & Kalibrasi Irigasi (F/FS/OFS/C.0)"
+        subtitle="Terintegrasi dengan data Engine, Irrigator, Pipa, dan akun Area untuk hitung otomatis Debit, Kecepatan PE, Volume, dan Tebal Siram."
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={() =>
+                exportToExcel(
+                  rows.map((r) => ({
+                    "Tanggal Kalibrasi": formatDateID(r.tanggalKalibrasi),
+                    Engine: r.engine.kodeUnit,
+                    Irigator: r.irrigator?.kodeUnit || "-",
+                    Area: r.wilayah.kode,
+                    "Kedalaman Sumur (m)": r.kedalamanSumur ?? "-",
+                    "Jumlah Pipa (btg)": r.jumlahPipa ?? "-",
+                    "Jarak Eng-Irr (m)": r.jarakEngIrigator ?? "-",
+                    "Jarak Irr-Gun (m)": r.jarakIrigatorGun ?? "-",
+                    RPM: r.putaranEngineRpm ?? "-",
+                    "Tekanan (Bar)": r.tekananHoseBar ?? "-",
+                    "Debit Air (m3/Jam)": r.debitAirM3Jam ?? "-",
+                    "Kecepatan PE (m/jam)": r.kecepatanPeMJam ?? "-",
+                    "Lama Siram (Jam)": r.lamaSiramJam ?? "-",
+                    "Volume Siram (m3)": r.volumeSiramM3 ?? "-",
+                    "Tebal Siram (mm)": r.tebalSiramMm ?? "-",
+                    "Solar /Jam (L)": r.solarPerJam ?? "-",
+                    Petugas: r.username || "-",
+                  })),
+                  "KalibrasiEngine",
+                  "laporan-kalibrasi-irigasi-pg1"
+                )
+              }
+              className="inline-flex items-center justify-center gap-1.5 rounded-md border border-[#E3EBE3] bg-white px-3 py-1.5 text-xs font-semibold cursor-pointer"
+            >
+              <Download className="h-3.5 w-3.5 text-[#1B7A3D]" />
+              Ekspor Excel
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                exportToPDF({
+                  title: "Summary Pengukuran Kalibrasi Irigasi (F/FS/OFS/C.0) – Estate PG 1",
+                  headers: [
+                    "Tgl Kalibrasi",
+                    "Engine",
+                    "Irigator",
+                    "Area",
+                    "RPM",
+                    "Bar",
+                    "Debit (m3/J)",
+                    "Kec. PE (m/J)",
+                    "Vol (m3)",
+                    "Tebal (mm)",
+                    "Solar/J",
+                  ],
+                  rows: rows.map((r) => [
+                    formatDateID(r.tanggalKalibrasi),
+                    r.engine.kodeUnit,
+                    r.irrigator?.kodeUnit || "-",
+                    r.wilayah.kode,
+                    String(r.putaranEngineRpm ?? "-"),
+                    String(r.tekananHoseBar ?? "-"),
+                    String(r.debitAirM3Jam ?? "-"),
+                    String(r.kecepatanPeMJam ?? "-"),
+                    String(r.volumeSiramM3 ?? "-"),
+                    String(r.tebalSiramMm ?? "-"),
+                    String(r.solarPerJam ?? "-"),
+                  ]),
+                  fileName: "laporan-kalibrasi-irigasi-pg1",
+                  orientation: "portrait",
+                  docNo: "F/FS/OFS/C.0",
+                  rev: "0",
+                })
+              }
+              className="inline-flex items-center justify-center gap-1.5 rounded-md border border-[#E3EBE3] bg-white px-3 py-1.5 text-xs font-semibold cursor-pointer"
+            >
+              <FileText className="h-3.5 w-3.5 text-[#1B7A3D]" />
+              Ekspor PDF
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (!ensureAuthenticated()) return;
+                setForm((prev) => ({
+                  ...prev,
+                  wilayahId:
+                    !isAdmin && userWilayahId
+                      ? String(userWilayahId)
+                      : wilayahList[0]?.id
+                      ? String(wilayahList[0].id)
+                      : "",
+                }));
+                setModalOpen(true);
+              }}
+              className="inline-flex items-center justify-center gap-1.5 rounded-md bg-[#1B7A3D] hover:bg-[#145E2E] px-3 py-1.5 text-xs font-semibold text-white cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Input Kalibrasi Irigasi
+            </button>
+          </>
+        }
+      />
 
-      <InventarisasiTabs />
-
-      <div className="bg-white rounded-xl border border-[#E3EBE3] p-4 mb-5 flex flex-col sm:flex-row gap-3">
-        <div className="relative flex-1">
-          <Search className="h-4 w-4 text-[#737D75] absolute left-3 top-1/2 -translate-y-1/2" />
+      <div className="shrink-0 bg-white rounded-xl border border-[#E3EBE3] p-2.5 sm:p-3 mb-3 flex gap-2">
+        <div className="relative flex-1 min-w-0">
+          <Search className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#737D75] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari kode engine, lokasi sumur, atau petugas..."
-            className="w-full rounded-lg border border-[#E3EBE3] pl-9 pr-3 py-2 text-xs"
+            placeholder="Cari engine, sumur, petugas..."
+            className="w-full rounded-lg border border-[#E3EBE3] pl-8 sm:pl-9 pr-2.5 py-1.5 sm:py-2 text-xs"
           />
         </div>
         <select
           value={isAreaUser ? String(userWilayahId) : filterWilayah}
           disabled={isAreaUser}
           onChange={(e) => setFilterWilayah(e.target.value)}
-          className="rounded-lg border border-[#E3EBE3] px-3 py-2 text-xs bg-white disabled:bg-[#F6FAF6] disabled:text-[#26352A] disabled:font-semibold"
+          className="shrink-0 rounded-lg border border-[#E3EBE3] px-2.5 sm:px-3 py-1.5 sm:py-2 text-xs bg-white disabled:bg-[#F6FAF6] disabled:text-[#26352A] disabled:font-semibold"
         >
           {!isAreaUser && <option value="">Semua Area</option>}
           {wilayahList
@@ -700,25 +694,25 @@ export default function KalibrasiEnginePage() {
         </select>
       </div>
 
-      <div className="bg-white rounded-xl border-[1.5px] border-[#8FA896] overflow-hidden">
-        <div className="overflow-x-auto">
+      <div className="flex-1 min-h-0 flex flex-col bg-white rounded-xl border-[1.5px] border-[#8FA896] overflow-hidden">
+        <div className="flex-1 min-h-0 overflow-auto">
           <table className="w-full text-left border-collapse text-xs">
-            <thead className="bg-[#145E2E] text-white">
+            <thead className="bg-[#145E2E] text-white sticky top-0 z-10">
               <tr>
-                <th className="py-3 px-3 font-semibold w-11 text-center border border-[#2B7A46]">No</th>
-                <th className="py-3 px-3 font-semibold border border-[#2B7A46]">Tgl Kalibrasi</th>
-                <th className="py-3 px-3 font-semibold border border-[#2B7A46]">Engine</th>
-                <th className="py-3 px-3 font-semibold border border-[#2B7A46]">Irigator</th>
-                <th className="py-3 px-3 font-semibold border border-[#2B7A46]">Area</th>
-                <th className="py-3 px-3 text-right font-semibold border border-[#2B7A46]">RPM</th>
-                <th className="py-3 px-3 text-right font-semibold border border-[#2B7A46]">Bar</th>
-                <th className="py-3 px-3 text-right font-semibold border border-[#2B7A46]">Debit (m&sup3;/J)</th>
-                <th className="py-3 px-3 text-right font-semibold border border-[#2B7A46]">Kec. PE (m/J)</th>
-                <th className="py-3 px-3 text-right font-semibold border border-[#2B7A46]">Vol Siram (m&sup3;)</th>
-                <th className="py-3 px-3 text-right font-semibold border border-[#2B7A46]">Tebal (mm)</th>
-                <th className="py-3 px-3 text-right font-semibold border border-[#2B7A46]">Solar/Jam</th>
-                <th className="py-3 px-3 font-semibold border border-[#2B7A46]">Petugas</th>
-                <th className="py-3 px-3 text-right font-semibold border border-[#2B7A46]">Cetak</th>
+                <th className="py-2.5 px-2.5 font-semibold w-11 text-center whitespace-nowrap border border-[#2B7A46]">No</th>
+                <th className="py-2.5 px-2.5 font-semibold text-center whitespace-nowrap border border-[#2B7A46]">Tgl Kalibrasi</th>
+                <th className="py-2.5 px-2.5 font-semibold text-center whitespace-nowrap border border-[#2B7A46]">Engine</th>
+                <th className="py-2.5 px-2.5 font-semibold text-center whitespace-nowrap border border-[#2B7A46]">Irigator</th>
+                <th className="py-2.5 px-2.5 font-semibold text-center whitespace-nowrap border border-[#2B7A46]">Area</th>
+                <th className="py-2.5 px-2.5 text-center font-semibold whitespace-nowrap border border-[#2B7A46]">RPM</th>
+                <th className="py-2.5 px-2.5 text-center font-semibold whitespace-nowrap border border-[#2B7A46]">Bar</th>
+                <th className="py-2.5 px-2.5 text-center font-semibold whitespace-nowrap border border-[#2B7A46]">Debit (m&sup3;/J)</th>
+                <th className="py-2.5 px-2.5 text-center font-semibold whitespace-nowrap border border-[#2B7A46]">Kec. PE (m/J)</th>
+                <th className="py-2.5 px-2.5 text-center font-semibold whitespace-nowrap border border-[#2B7A46]">Vol Siram (m&sup3;)</th>
+                <th className="py-2.5 px-2.5 text-center font-semibold whitespace-nowrap border border-[#2B7A46]">Tebal (mm)</th>
+                <th className="py-2.5 px-2.5 text-center font-semibold whitespace-nowrap border border-[#2B7A46]">Solar/Jam</th>
+                <th className="py-2.5 px-2.5 font-semibold text-center whitespace-nowrap border border-[#2B7A46]">Petugas</th>
+                <th className="py-2.5 px-2.5 text-center font-semibold whitespace-nowrap border border-[#2B7A46]">Cetak</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E3EBE3]">

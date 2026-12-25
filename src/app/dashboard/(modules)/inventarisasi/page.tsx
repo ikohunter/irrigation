@@ -420,7 +420,7 @@ function DetailKesiapanCard({
   return (
     <div
       id={id}
-      className="scroll-mt-24 bg-white rounded-2xl border-[1.5px] border-[#8FA896] overflow-hidden shadow-[0_2px_10px_rgba(38,53,42,0.04)]"
+      className="scroll-mt-48 bg-white rounded-2xl border-[1.5px] border-[#8FA896] overflow-hidden shadow-[0_2px_10px_rgba(38,53,42,0.04)]"
     >
       <div className="bg-[#145E2E] text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm sm:text-base font-bold tracking-wide">{title}</h2>
@@ -1208,66 +1208,70 @@ export default function InventarisasiOverviewPage() {
 
   return (
     <div>
-      <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-[#26352A]">
-            Dashboard Inventarisasi Unit
-          </h1>
-          <p className="text-sm text-[#737D75] mt-1">
-            Ringkasan statistik, grafik kesiapan, capability, dan rekapitulasi aset irigasi Estate PG 1 (Area Kijung, Lakop, dan Divisi 2).
-          </p>
-        </div>
-        <div className="flex items-center gap-2 self-start sm:self-auto">
-          {lastUpdated && (
-            <span className="text-[11px] font-medium text-[#737D75] bg-white border border-[#E3EBE3] rounded-lg px-2.5 py-1.5">
-              Sinkron otomatis &bull; {lastUpdated}
-            </span>
-          )}
-          <button
-            type="button"
-            onClick={() => fetchSummary(false)}
-            disabled={refreshing}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#1B7A3D]/30 bg-[#E8F5E9] hover:bg-[#1B7A3D] text-[#145E2E] hover:text-white px-3 py-1.5 text-xs font-semibold transition cursor-pointer disabled:opacity-50"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
-            <span>Perbarui</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Navigasi Cepat Bagian Dashboard — Rapi & Simetris di HP, Tablet, dan Laptop */}
-      <div className="mb-6 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 border-b border-slate-200 pb-4">
-        {[
-          { id: "summary-engine", label: "Summary Engine", icon: BarChart3 },
-          { id: "summary-irrigator", label: "Summary Irrigator", icon: BarChart3 },
-          { id: "detail-kesiapan-engine", label: "Detail Kesiapan Engine", icon: ClipboardList },
-          { id: "detail-kesiapan-irrigator", label: "Detail Kesiapan Irrigator", icon: ClipboardList },
-          { id: "capability-engine", label: "Capability Engine", icon: Activity },
-          { id: "capability-irrigator", label: "Capability Irrigator", icon: Activity },
-          { id: "rekapitulasi-pipa", label: "Rekapitulasi Pipa Irigasi", icon: Cylinder },
-          { id: "kalibrasi-engine", label: "Kalibrasi Engine", icon: Gauge },
-          { id: "serah-terima-wilayah", label: "Serah Terima FS ke Wilayah", icon: ClipboardCheck },
-          { id: "posisi-unit-fs", label: "Stay FS vs Di Wilayah", icon: MapPin },
-        ].map((item) => {
-          const Icon = item.icon;
-          const active = activeSection === item.id;
-          return (
+      {/* Sticky Header + Navigasi Cepat Minimalis — 2 Baris di Android & Desktop dengan Huruf Jelas */}
+      <div className="sticky top-16 z-20 -mx-2.5 sm:-mx-4 lg:-mx-5 px-2.5 sm:px-4 lg:px-5 -mt-2 sm:-mt-3 pt-2 pb-2 mb-3 bg-[#F6FAF6]/95 backdrop-blur-sm border-b border-slate-200 shadow-[0_1px_6px_rgba(38,53,42,0.04)]">
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <h1 className="text-lg sm:text-xl font-bold text-[#26352A] truncate">
+              Dashboard Inventarisasi Unit
+            </h1>
+            <p className="hidden md:block text-xs sm:text-sm text-[#737D75] truncate">
+              Estate PG 1 &bull; Kijung, Lakop, dan Divisi 2
+            </p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            {lastUpdated && (
+              <span className="hidden sm:inline-flex items-center text-xs font-medium text-[#737D75] bg-white border border-[#E3EBE3] rounded-md px-2.5 py-1.5">
+                {lastUpdated}
+              </span>
+            )}
             <button
-              key={item.id}
               type="button"
-              onClick={() => scrollToSection(item.id)}
-              title={item.label}
-              className={`w-full min-w-0 inline-flex items-center justify-start gap-2 rounded-lg px-3 py-2 text-[11px] sm:text-xs font-semibold transition cursor-pointer ${
-                active
-                  ? "bg-[#1B7A3D] text-white shadow-xs"
-                  : "bg-white border border-slate-200 text-[#737D75] hover:text-[#26352A] hover:bg-[#E8F5E9]/60"
-              }`}
+              onClick={() => fetchSummary(false)}
+              disabled={refreshing}
+              title="Perbarui data"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#1B7A3D]/30 bg-[#E8F5E9] hover:bg-[#1B7A3D] text-[#145E2E] hover:text-white px-3 py-1.5 text-xs font-semibold transition cursor-pointer disabled:opacity-50"
             >
-              <Icon className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate">{item.label}</span>
+              <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
+              <span>Perbarui</span>
             </button>
-          );
-        })}
+          </div>
+        </div>
+
+        {/* Navigasi Cepat — 2 baris rapi di Android (bisa geser horizontal) & 2 baris x 5 kolom di Desktop */}
+        <div className="grid grid-rows-2 grid-flow-col auto-cols-max lg:grid-rows-none lg:grid-flow-row lg:grid-cols-5 lg:auto-cols-auto gap-1.5 overflow-x-auto pb-1 lg:pb-0">
+          {[
+            { id: "summary-engine", label: "Summary Engine", icon: BarChart3 },
+            { id: "summary-irrigator", label: "Summary Irrigator", icon: BarChart3 },
+            { id: "detail-kesiapan-engine", label: "Detail Kesiapan Engine", icon: ClipboardList },
+            { id: "detail-kesiapan-irrigator", label: "Detail Kesiapan Irrigator", icon: ClipboardList },
+            { id: "capability-engine", label: "Capability Engine", icon: Activity },
+            { id: "capability-irrigator", label: "Capability Irrigator", icon: Activity },
+            { id: "rekapitulasi-pipa", label: "Rekapitulasi Pipa Irigasi", icon: Cylinder },
+            { id: "kalibrasi-engine", label: "Kalibrasi Engine", icon: Gauge },
+            { id: "serah-terima-wilayah", label: "Serah Terima FS ke Wilayah", icon: ClipboardCheck },
+            { id: "posisi-unit-fs", label: "Stay FS vs Di Wilayah", icon: MapPin },
+          ].map((item) => {
+            const Icon = item.icon;
+            const active = activeSection === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => scrollToSection(item.id)}
+                title={item.label}
+                className={`lg:w-full lg:min-w-0 inline-flex items-center justify-start gap-1.5 rounded-md px-3 py-1.5 text-xs sm:text-[13px] font-semibold whitespace-nowrap transition cursor-pointer ${
+                  active
+                    ? "bg-[#1B7A3D] text-white shadow-xs"
+                    : "bg-white border border-slate-200 text-[#737D75] hover:text-[#26352A] hover:bg-[#E8F5E9]/60"
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5 shrink-0" />
+                <span className="lg:truncate">{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {loading ? (
@@ -1393,7 +1397,7 @@ export default function InventarisasiOverviewPage() {
 
           {/* Summary Engine PG1 & Summary Irrigator PG1 — Stacked Bar Charts Otomatis & Responsif */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-            <div id="summary-engine" className="scroll-mt-24">
+            <div id="summary-engine" className="scroll-mt-48">
               <SummaryStackedChartCard
                 title="Summary Engine PG1"
                 readyCount={data?.stats.engineReady ?? 0}
@@ -1401,7 +1405,7 @@ export default function InventarisasiOverviewPage() {
                 rows={data?.kesiapanEngine.total ?? []}
               />
             </div>
-            <div id="summary-irrigator" className="scroll-mt-24">
+            <div id="summary-irrigator" className="scroll-mt-48">
               <SummaryStackedChartCard
                 title="Summary Irrigator PG1"
                 readyCount={data?.stats.irrigatorReady ?? 0}
@@ -1439,7 +1443,7 @@ export default function InventarisasiOverviewPage() {
 
           {/* Capability Engine & Irrigator — Tabel + Grafik Cluster + Grafik Stacked (Otomatis dari Database) */}
           <div className="grid grid-cols-1 gap-6 mb-6">
-            <div id="capability-engine" className="scroll-mt-24">
+            <div id="capability-engine" className="scroll-mt-48">
               <CapabilityCard
                 title="Capability Engine"
                 goodPct={data?.stats.engineGoodPct ?? 0}
@@ -1448,7 +1452,7 @@ export default function InventarisasiOverviewPage() {
                 jenisHeading="Jenis Unit"
               />
             </div>
-            <div id="capability-irrigator" className="scroll-mt-24">
+            <div id="capability-irrigator" className="scroll-mt-48">
               <CapabilityCard
                 title="Capability Irrigator"
                 goodPct={data?.stats.irrigatorGoodPct ?? 0}
@@ -1460,7 +1464,7 @@ export default function InventarisasiOverviewPage() {
           </div>
 
           {/* Rekapitulasi Pipa Irigasi PG 1 — Full Width & Responsif */}
-          <div id="rekapitulasi-pipa" className="scroll-mt-24 bg-white rounded-2xl border-[1.5px] border-[#8FA896] overflow-hidden shadow-[0_2px_10px_rgba(38,53,42,0.04)]">
+          <div id="rekapitulasi-pipa" className="scroll-mt-48 bg-white rounded-2xl border-[1.5px] border-[#8FA896] overflow-hidden shadow-[0_2px_10px_rgba(38,53,42,0.04)]">
             <div className="bg-[#145E2E] text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-sm sm:text-base font-bold tracking-wide">
                 Rekapitulasi Pipa Irigasi PG 1
@@ -1653,7 +1657,7 @@ export default function InventarisasiOverviewPage() {
           </div>
 
           {/* Kalibrasi Engine — Tabel + Donut per Area (Otomatis dari Database) */}
-          <div id="kalibrasi-engine" className="scroll-mt-24">
+          <div id="kalibrasi-engine" className="scroll-mt-48">
             <KalibrasiEngineSection
               deepWell={data?.kalibrasiSummary?.deepWell ?? []}
               reservoir={data?.kalibrasiSummary?.reservoir ?? []}
@@ -1662,12 +1666,12 @@ export default function InventarisasiOverviewPage() {
           </div>
 
           {/* Serah Terima FS ke Wilayah — Grafik + Tabel Rekapitulasi (Semua Area & Role) */}
-          <div id="serah-terima-wilayah" className="scroll-mt-24">
+          <div id="serah-terima-wilayah" className="scroll-mt-48">
             <SerahTerimaWilayahSection data={data?.serahTerimaWilayah} />
           </div>
 
           {/* Posisi Aset: Stay di FS vs Keluar di Wilayah (Engine, Irrigator, Pipa) */}
-          <div id="posisi-unit-fs" className="scroll-mt-24">
+          <div id="posisi-unit-fs" className="scroll-mt-48">
             <PosisiUnitFsWilayahSection data={data?.posisiUnitFsWilayah} />
           </div>
         </>

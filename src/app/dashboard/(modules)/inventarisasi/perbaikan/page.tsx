@@ -58,8 +58,6 @@ export default function DataPerbaikanPage() {
   const [search, setSearch] = useState("");
   const [filterWilayah, setFilterWilayah] = useState("");
   const [filterStatus, setFilterStatus] = useState("");
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -82,8 +80,8 @@ export default function DataPerbaikanPage() {
     setLoading(true);
     try {
       const qs = new URLSearchParams({
-        page: String(page),
-        limit: "20",
+        page: "1",
+        limit: "200",
         ...(search ? { search } : {}),
         ...(isAreaUser && userWilayahId
           ? { wilayahId: String(userWilayahId) }
@@ -95,14 +93,13 @@ export default function DataPerbaikanPage() {
       const res = await fetch(`/api/inventarisasi/perbaikan?${qs}`);
       const json = await res.json();
       setRows(json.data ?? []);
-      setTotalPages(json.pagination?.totalPages ?? 1);
       setTotal(json.pagination?.total ?? 0);
     } catch {
       showToast("Gagal memuat data perbaikan.", "error");
     } finally {
       setLoading(false);
     }
-  }, [page, search, filterWilayah, filterStatus, isAreaUser, userWilayahId, showToast]);
+  }, [search, filterWilayah, filterStatus, isAreaUser, userWilayahId, showToast]);
 
   useEffect(() => {
     Promise.all([
@@ -241,15 +238,15 @@ export default function DataPerbaikanPage() {
   );
 
   return (
-    <div>
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
-        <div>
-          <h1 className="text-2xl font-bold text-[#26352A]">Data Perbaikan Unit Irigasi</h1>
-          <p className="text-sm text-[#737D75] mt-1">
+    <div className="flex flex-col h-[calc(100dvh-82px)] sm:h-[calc(100dvh-90px)] overflow-hidden">
+      <div className="shrink-0 -mx-2.5 sm:-mx-4 lg:-mx-5 px-2.5 sm:px-4 lg:px-5 pb-2.5 mb-2.5 bg-[#F6FAF6] border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div className="min-w-0">
+          <h1 className="text-lg sm:text-xl font-bold text-[#26352A] truncate">Data Perbaikan Unit Irigasi</h1>
+          <p className="hidden md:block text-xs sm:text-sm text-[#737D75] truncate">
             Catatan kerusakan, aktivitas perbaikan, sparepart digunakan, downtime, dan sinkronisasi status Ready/Perbaikan.
           </p>
         </div>
-        <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 w-full sm:w-auto shrink-0">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
           <button
             type="button"
             onClick={() =>
@@ -313,29 +310,29 @@ export default function DataPerbaikanPage() {
       </div>
 
       {/* Filter Bar */}
-      <div className="bg-white rounded-xl border border-[#E3EBE3] p-4 mb-5 grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="relative">
-          <Search className="h-4 w-4 text-[#737D75] absolute left-3 top-1/2 -translate-y-1/2" />
+      <div className="shrink-0 bg-white rounded-xl border border-[#E3EBE3] p-2.5 sm:p-3 mb-3 grid grid-cols-2 sm:grid-cols-3 gap-2">
+        <div className="relative col-span-2 sm:col-span-1">
+          <Search className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#737D75] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
-            onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-            placeholder="Cari kode unit, aktivitas, sparepart..."
-            className="w-full rounded-lg border border-[#E3EBE3] pl-9 pr-3 py-2 text-xs"
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Cari unit, aktivitas, sparepart..."
+            className="w-full rounded-lg border border-[#E3EBE3] pl-8 sm:pl-9 pr-2.5 py-1.5 sm:py-2 text-xs"
           />
         </div>
         <select
           value={isAreaUser ? String(userWilayahId) : filterWilayah}
           disabled={isAreaUser}
-          onChange={(e) => { setFilterWilayah(e.target.value); setPage(1); }}
-          className="rounded-lg border border-[#E3EBE3] px-3 py-2 text-xs bg-white disabled:bg-[#F6FAF6] disabled:text-[#26352A] disabled:font-semibold"
+          onChange={(e) => setFilterWilayah(e.target.value)}
+          className="w-full rounded-lg border border-[#E3EBE3] px-2.5 sm:px-3 py-1.5 sm:py-2 text-xs bg-white disabled:bg-[#F6FAF6] disabled:text-[#26352A] disabled:font-semibold"
         >
           {!isAreaUser && <option value="">Semua Area</option>}
           {wilayahList
             .filter((w) => !isAreaUser || w.id === userWilayahId)
             .map((w) => <option key={w.id} value={w.id}>{w.kode}</option>)}
         </select>
-        <select value={filterStatus} onChange={(e) => { setFilterStatus(e.target.value); setPage(1); }} className="rounded-lg border border-[#E3EBE3] px-3 py-2 text-xs bg-white">
+        <select value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)} className="w-full rounded-lg border border-[#E3EBE3] px-2.5 sm:px-3 py-1.5 sm:py-2 text-xs bg-white">
           <option value="">Semua Status</option>
           <option value="Proses Perbaikan">Proses Perbaikan</option>
           <option value="Selesai">Selesai</option>
@@ -343,7 +340,7 @@ export default function DataPerbaikanPage() {
       </div>
 
       {/* Mobile Card List (< md) */}
-      <div className="md:hidden space-y-3 mb-4">
+      <div className="md:hidden flex-1 min-h-0 overflow-y-auto space-y-3 pb-2">
         {loading ? (
           <div className="bg-white rounded-xl border border-[#E3EBE3] p-6 text-center text-xs text-[#737D75]">
             Memuat data perbaikan...
@@ -361,7 +358,7 @@ export default function DataPerbaikanPage() {
               <div className="flex items-start justify-between gap-2 border-b border-[#E3EBE3] pb-2">
                 <div>
                   <span className="text-[11px] font-semibold text-[#737D75]">
-                    #{(page - 1) * 20 + idx + 1} &bull; {formatDateID(r.tanggal)}
+                    #{idx + 1} &bull; {formatDateID(r.tanggal)}
                   </span>
                   <p className="font-bold text-[#145E2E] text-sm mt-0.5">
                     {r.kategoriUnit} {r.engine?.kodeUnit || r.irrigator?.kodeUnit || "-"}
@@ -420,24 +417,24 @@ export default function DataPerbaikanPage() {
       </div>
 
       {/* Table (md and up) */}
-      <div className="bg-white rounded-xl border-[1.5px] border-[#8FA896] overflow-hidden shadow-2xs">
-        <div className="hidden md:block overflow-x-auto">
+      <div className="hidden md:flex flex-1 min-h-0 flex-col bg-white rounded-xl border-[1.5px] border-[#8FA896] overflow-hidden shadow-2xs">
+        <div className="flex-1 min-h-0 overflow-auto">
           <table className="w-full text-left border-collapse text-xs">
-            <thead className="bg-[#145E2E] text-white">
+            <thead className="bg-[#145E2E] text-white sticky top-0 z-10">
               <tr>
-                <th className="py-3 px-3 font-bold w-11 text-center whitespace-nowrap border-r border-white/15">No</th>
-                <th className="py-3 px-3 font-bold text-center whitespace-nowrap border-r border-white/15">Tanggal Rusak</th>
-                <th className="py-3 px-3 font-bold text-center whitespace-nowrap border-r border-white/15">Username</th>
-                <th className="py-3 px-3 font-bold text-center whitespace-nowrap border-r border-white/15">Unit</th>
-                <th className="py-3 px-3 font-bold text-center whitespace-nowrap border-r border-white/15">Kode Engine</th>
-                <th className="py-3 px-3 font-bold text-center whitespace-nowrap border-r border-white/15">Kode Irigator</th>
-                <th className="py-3 px-3 font-bold text-center whitespace-nowrap border-r border-white/15">Area</th>
-                <th className="py-3 px-3 font-bold text-center whitespace-nowrap border-r border-white/15">Aktivitas</th>
-                <th className="py-3 px-3 font-bold text-center whitespace-nowrap border-r border-white/15">Sparepart Digunakan</th>
-                <th className="py-3 px-3 font-bold text-center whitespace-nowrap border-r border-white/15">Tgl Pengerjaan</th>
-                <th className="py-3 px-3 font-bold text-center whitespace-nowrap border-r border-white/15">Downtime?</th>
-                <th className="py-3 px-3 font-bold text-center whitespace-nowrap border-r border-white/15">Status</th>
-                <th className="py-3 px-3 font-bold text-center whitespace-nowrap">Aksi</th>
+                <th className="py-2.5 px-3 font-bold w-11 text-center whitespace-nowrap border-r border-white/15">No</th>
+                <th className="py-2.5 px-3 font-bold text-center whitespace-nowrap border-r border-white/15">Tanggal Rusak</th>
+                <th className="py-2.5 px-3 font-bold text-center whitespace-nowrap border-r border-white/15">Username</th>
+                <th className="py-2.5 px-3 font-bold text-center whitespace-nowrap border-r border-white/15">Unit</th>
+                <th className="py-2.5 px-3 font-bold text-center whitespace-nowrap border-r border-white/15">Kode Engine</th>
+                <th className="py-2.5 px-3 font-bold text-center whitespace-nowrap border-r border-white/15">Kode Irigator</th>
+                <th className="py-2.5 px-3 font-bold text-center whitespace-nowrap border-r border-white/15">Area</th>
+                <th className="py-2.5 px-3 font-bold text-center whitespace-nowrap border-r border-white/15">Aktivitas</th>
+                <th className="py-2.5 px-3 font-bold text-center whitespace-nowrap border-r border-white/15">Sparepart Digunakan</th>
+                <th className="py-2.5 px-3 font-bold text-center whitespace-nowrap border-r border-white/15">Tgl Pengerjaan</th>
+                <th className="py-2.5 px-3 font-bold text-center whitespace-nowrap border-r border-white/15">Downtime?</th>
+                <th className="py-2.5 px-3 font-bold text-center whitespace-nowrap border-r border-white/15">Status</th>
+                <th className="py-2.5 px-3 font-bold text-center whitespace-nowrap">Aksi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#C8D7CC]">
@@ -448,7 +445,7 @@ export default function DataPerbaikanPage() {
               ) : (
                 rows.map((r, idx) => (
                   <tr key={r.id} className="hover:bg-[#F6FAF6]">
-                    <td className="py-2.5 px-3 text-right tabular-nums text-[#737D75] font-medium border-r border-[#E3EBE3]">{(page - 1) * 20 + idx + 1}</td>
+                    <td className="py-2.5 px-3 text-right tabular-nums text-[#737D75] font-medium border-r border-[#E3EBE3]">{idx + 1}</td>
                     <td className="py-2.5 px-3 whitespace-nowrap border-r border-[#E3EBE3]">{formatDateID(r.tanggal)}</td>
                     <td className="py-2.5 px-3 text-[#737D75] whitespace-nowrap border-r border-[#E3EBE3]">{r.username || "-"}</td>
                     <td className="py-2.5 px-3 font-semibold whitespace-nowrap border-r border-[#E3EBE3]">{r.kategoriUnit}</td>
@@ -481,13 +478,6 @@ export default function DataPerbaikanPage() {
               )}
             </tbody>
           </table>
-        </div>
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-3 border-t border-[#E3EBE3] bg-[#FAFDFB] text-xs text-[#737D75]">
-          <span>Total {total} catatan | Halaman {page} dari {totalPages}</span>
-          <div className="flex gap-2">
-            <button type="button" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className="rounded-md border border-[#E3EBE3] bg-white px-3 py-1 disabled:opacity-40 cursor-pointer">Sebelumnya</button>
-            <button type="button" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)} className="rounded-md border border-[#E3EBE3] bg-white px-3 py-1 disabled:opacity-40 cursor-pointer">Berikutnya</button>
-          </div>
         </div>
       </div>
 

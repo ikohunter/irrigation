@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { Plus, Search, Download, FileText, Pencil, Trash2, X } from "lucide-react";
-import { InventarisasiTabs } from "@/components/inventarisasi/InventarisasiTabs";
+import { InventarisasiStickyHeader } from "@/components/inventarisasi/InventarisasiTabs";
 import { useToast } from "@/components/providers/AppProviders";
 import { useRequireAuthAction } from "@/hooks/useRequireAuthAction";
 import { exportToExcel, exportToPDF } from "@/lib/export-utils";
@@ -45,8 +45,6 @@ export default function IrrigatorPage() {
   const [filterTipe, setFilterTipe] = useState("");
   const [filterKondisi, setFilterKondisi] = useState("");
   const [filterGrade, setFilterGrade] = useState("");
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -68,8 +66,8 @@ export default function IrrigatorPage() {
     setLoading(true);
     try {
       const qs = new URLSearchParams({
-        page: String(page),
-        limit: "25",
+        page: "1",
+        limit: "1000",
         ...(search ? { search } : {}),
         ...(isAreaUser && userWilayahId
           ? { wilayahId: String(userWilayahId) }
@@ -83,14 +81,13 @@ export default function IrrigatorPage() {
       const res = await fetch(`/api/inventarisasi/irrigator?${qs}`);
       const json = await res.json();
       setRows(json.data ?? []);
-      setTotalPages(json.pagination?.totalPages ?? 1);
       setTotal(json.pagination?.total ?? 0);
     } catch {
       showToast("Gagal memuat data irrigator.", "error");
     } finally {
       setLoading(false);
     }
-  }, [page, search, filterWilayah, filterTipe, filterKondisi, filterGrade, isAreaUser, userWilayahId, showToast]);
+  }, [search, filterWilayah, filterTipe, filterKondisi, filterGrade, isAreaUser, userWilayahId, showToast]);
 
   useEffect(() => {
     fetch("/api/wilayah").then((r) => r.json()).then((j) => setWilayahList(j.data ?? []));
@@ -175,88 +172,84 @@ export default function IrrigatorPage() {
   };
 
   return (
-    <div>
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
-        <div>
-          <h1 className="text-2xl font-bold text-[#26352A]">Inventarisasi Irrigator PG 1</h1>
-          <p className="text-sm text-[#737D75] mt-1">
-            Data unit BTI & ITI sesuai Master Data Irigasi ({total} unit).
-          </p>
-        </div>
-        <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 w-full sm:w-auto">
-          <button
-            type="button"
-            onClick={() =>
-              exportToExcel(
-                rows.map((r) => ({
-                  "Tipe Irigator": r.tipe,
-                  "Kode Irigator": r.kodeUnit,
-                  "Tahun Perolehan": r.tahunPerolehan || "",
-                  Area: r.lokasiOperasional || r.wilayah.kode,
-                  "Kondisi Irigator": r.kondisi,
-                  "Panjang PE": r.panjangPe || "-",
-                  Grade: r.grade || "-",
-                })),
-                "IrigatorIrigasi",
-                "inventarisasi-irrigator-pg1"
-              )
-            }
-            className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#E3EBE3] bg-white px-3 py-2 text-xs font-semibold cursor-pointer"
-          >
-            <Download className="h-3.5 w-3.5 text-[#1B7A3D]" />
-            Excel
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              exportToPDF({
-                title: "Inventarisasi Irrigator – Estate PG 1",
-                subtitle: `Total Data: ${total} unit`,
-                headers: ["Tipe Irigator", "Kode Irigator", "Tahun Perolehan", "Area", "Kondisi Irigator", "Panjang PE", "Grade"],
-                rows: rows.map((r) => [
-                  r.tipe,
-                  r.kodeUnit,
-                  r.tahunPerolehan || "-",
-                  r.lokasiOperasional || r.wilayah.kode,
-                  r.kondisi,
-                  r.panjangPe || "-",
-                  r.grade || "-",
-                ]),
-                fileName: "laporan-irrigator-pg1",
-              })
-            }
-            className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#E3EBE3] bg-white px-3 py-2 text-xs font-semibold cursor-pointer"
-          >
-            <FileText className="h-3.5 w-3.5 text-[#1B7A3D]" />
-            PDF
-          </button>
-          {isAdmin && (
+    <div className="flex flex-col h-[calc(100dvh-82px)] sm:h-[calc(100dvh-90px)] overflow-hidden">
+      <InventarisasiStickyHeader
+        title="Inventarisasi Irrigator PG 1"
+        subtitle={`Data unit BTI & ITI sesuai Master Data Irigasi (${total} unit).`}
+        actions={
+          <>
             <button
               type="button"
-              onClick={openCreate}
-              className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#1B7A3D] hover:bg-[#145E2E] px-3.5 py-2 text-xs font-semibold text-white cursor-pointer"
+              onClick={() =>
+                exportToExcel(
+                  rows.map((r) => ({
+                    "Tipe Irigator": r.tipe,
+                    "Kode Irigator": r.kodeUnit,
+                    "Tahun Perolehan": r.tahunPerolehan || "",
+                    Area: r.lokasiOperasional || r.wilayah.kode,
+                    "Kondisi Irigator": r.kondisi,
+                    "Panjang PE": r.panjangPe || "-",
+                    Grade: r.grade || "-",
+                  })),
+                  "IrigatorIrigasi",
+                  "inventarisasi-irrigator-pg1"
+                )
+              }
+              className="inline-flex items-center justify-center gap-1.5 rounded-md border border-[#E3EBE3] bg-white px-3 py-1.5 text-xs font-semibold cursor-pointer"
             >
-              <Plus className="h-4 w-4" />
-              Tambah Irrigator
+              <Download className="h-3.5 w-3.5 text-[#1B7A3D]" />
+              Excel
             </button>
-          )}
-        </div>
-      </div>
+            <button
+              type="button"
+              onClick={() =>
+                exportToPDF({
+                  title: "Inventarisasi Irrigator – Estate PG 1",
+                  subtitle: `Total Data: ${total} unit`,
+                  headers: ["Tipe Irigator", "Kode Irigator", "Tahun Perolehan", "Area", "Kondisi Irigator", "Panjang PE", "Grade"],
+                  rows: rows.map((r) => [
+                    r.tipe,
+                    r.kodeUnit,
+                    r.tahunPerolehan || "-",
+                    r.lokasiOperasional || r.wilayah.kode,
+                    r.kondisi,
+                    r.panjangPe || "-",
+                    r.grade || "-",
+                  ]),
+                  fileName: "laporan-irrigator-pg1",
+                })
+              }
+              className="inline-flex items-center justify-center gap-1.5 rounded-md border border-[#E3EBE3] bg-white px-3 py-1.5 text-xs font-semibold cursor-pointer"
+            >
+              <FileText className="h-3.5 w-3.5 text-[#1B7A3D]" />
+              PDF
+            </button>
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={openCreate}
+                className="inline-flex items-center justify-center gap-1.5 rounded-md bg-[#1B7A3D] hover:bg-[#145E2E] px-3 py-1.5 text-xs font-semibold text-white cursor-pointer"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Tambah Irrigator
+              </button>
+            )}
+          </>
+        }
+      />
 
-      <InventarisasiTabs />
-
-      <div className="bg-white rounded-xl border border-[#E3EBE3] p-4 mb-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-        <div className="relative">
-          <Search className="h-4 w-4 text-[#737D75] absolute left-3 top-1/2 -translate-y-1/2" />
+      <div className="shrink-0 bg-white rounded-xl border border-[#E3EBE3] p-2.5 sm:p-3 mb-3 grid grid-cols-2 lg:grid-cols-5 gap-2">
+        <div className="relative col-span-2 lg:col-span-1">
+          <Search className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#737D75] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
-            onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+            onChange={(e) => setSearch(e.target.value)}
             placeholder="Cari kode / area..."
-            className="w-full rounded-lg border border-[#E3EBE3] pl-9 pr-3 py-2 text-xs"
+            className="w-full rounded-lg border border-[#E3EBE3] pl-8 sm:pl-9 pr-2.5 py-1.5 sm:py-2 text-xs"
           />
         </div>
-        <select value={filterTipe} onChange={(e) => { setFilterTipe(e.target.value); setPage(1); }} className="rounded-lg border border-[#E3EBE3] px-3 py-2 text-xs bg-white">
+        <select value={filterTipe} onChange={(e) => setFilterTipe(e.target.value)} className="w-full rounded-lg border border-[#E3EBE3] px-2.5 sm:px-3 py-1.5 sm:py-2 text-xs bg-white">
           <option value="">Semua Tipe</option>
           <option value="BTI">BTI</option>
           <option value="ITI">ITI</option>
@@ -264,7 +257,7 @@ export default function IrrigatorPage() {
         <select
           value={isAreaUser ? String(userWilayahId) : filterWilayah}
           disabled={isAreaUser}
-          onChange={(e) => { setFilterWilayah(e.target.value); setPage(1); }}
+          onChange={(e) => setFilterWilayah(e.target.value)}
           className="rounded-lg border border-[#E3EBE3] px-3 py-2 text-xs bg-white disabled:bg-[#F6FAF6] disabled:text-[#26352A] disabled:font-semibold"
         >
           {!isAreaUser && <option value="">Semua Area</option>}
@@ -272,13 +265,13 @@ export default function IrrigatorPage() {
             .filter((w) => !isAreaUser || w.id === userWilayahId)
             .map((w) => <option key={w.id} value={w.id}>{w.kode}</option>)}
         </select>
-        <select value={filterKondisi} onChange={(e) => { setFilterKondisi(e.target.value); setPage(1); }} className="rounded-lg border border-[#E3EBE3] px-3 py-2 text-xs bg-white">
+        <select value={filterKondisi} onChange={(e) => setFilterKondisi(e.target.value)} className="rounded-lg border border-[#E3EBE3] px-3 py-2 text-xs bg-white">
           <option value="">Semua Kondisi</option>
           <option value="Ready">Ready</option>
           <option value="Perbaikan">Perbaikan</option>
           <option value="FADA">FADA</option>
         </select>
-        <select value={filterGrade} onChange={(e) => { setFilterGrade(e.target.value); setPage(1); }} className="rounded-lg border border-[#E3EBE3] px-3 py-2 text-xs bg-white">
+        <select value={filterGrade} onChange={(e) => setFilterGrade(e.target.value)} className="rounded-lg border border-[#E3EBE3] px-3 py-2 text-xs bg-white">
           <option value="">Semua Grade</option>
           <option value="Good">Good</option>
           <option value="Average">Average</option>
@@ -286,20 +279,20 @@ export default function IrrigatorPage() {
         </select>
       </div>
 
-      <div className="bg-white rounded-xl border-[1.5px] border-[#8FA896] overflow-hidden">
-        <div className="overflow-x-auto">
+      <div className="flex-1 min-h-0 flex flex-col bg-white rounded-xl border-[1.5px] border-[#8FA896] overflow-hidden">
+        <div className="flex-1 min-h-0 overflow-auto">
           <table className="w-full text-left border-collapse text-xs">
-            <thead className="bg-[#145E2E] text-white">
+            <thead className="bg-[#145E2E] text-white sticky top-0 z-10">
               <tr>
-                <th className="py-3 px-4 font-semibold w-12 text-center border border-[#2B7A46]">No</th>
-                <th className="py-3 px-4 font-semibold border border-[#2B7A46]">Tipe Irigator</th>
-                <th className="py-3 px-4 font-semibold border border-[#2B7A46]">Kode Irigator</th>
-                <th className="py-3 px-4 font-semibold text-right border border-[#2B7A46]">Tahun Perolehan</th>
-                <th className="py-3 px-4 font-semibold border border-[#2B7A46]">Area</th>
-                <th className="py-3 px-4 font-semibold border border-[#2B7A46]">Kondisi Irigator</th>
-                <th className="py-3 px-4 font-semibold text-right border border-[#2B7A46]">Panjang PE</th>
-                <th className="py-3 px-4 font-semibold border border-[#2B7A46]">Grade</th>
-                <th className="py-3 px-4 font-semibold text-right border border-[#2B7A46]">Aksi</th>
+                <th className="py-2.5 px-3 font-semibold w-12 text-center whitespace-nowrap border border-[#2B7A46]">No</th>
+                <th className="py-2.5 px-3 font-semibold text-center whitespace-nowrap border border-[#2B7A46]">Tipe Irigator</th>
+                <th className="py-2.5 px-3 font-semibold text-center whitespace-nowrap border border-[#2B7A46]">Kode Irigator</th>
+                <th className="py-2.5 px-3 font-semibold text-center whitespace-nowrap border border-[#2B7A46]">Tahun Perolehan</th>
+                <th className="py-2.5 px-3 font-semibold text-center whitespace-nowrap border border-[#2B7A46]">Area</th>
+                <th className="py-2.5 px-3 font-semibold text-center whitespace-nowrap border border-[#2B7A46]">Kondisi Irigator</th>
+                <th className="py-2.5 px-3 font-semibold text-center whitespace-nowrap border border-[#2B7A46]">Panjang PE</th>
+                <th className="py-2.5 px-3 font-semibold text-center whitespace-nowrap border border-[#2B7A46]">Grade</th>
+                <th className="py-2.5 px-3 font-semibold text-center whitespace-nowrap border border-[#2B7A46]">Aksi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E3EBE3]">
@@ -310,7 +303,7 @@ export default function IrrigatorPage() {
               ) : (
                 rows.map((r, idx) => (
                   <tr key={r.id} className="hover:bg-[#F6FAF6]">
-                    <td className="py-2.5 px-4 text-center text-[#737D75] font-medium">{(page - 1) * 25 + idx + 1}</td>
+                    <td className="py-2.5 px-4 text-center text-[#737D75] font-medium">{idx + 1}</td>
                     <td className="py-2.5 px-4 font-semibold">{r.tipe}</td>
                     <td className="py-2.5 px-4 font-bold text-[#145E2E]">{r.kodeUnit}</td>
                     <td className="py-2.5 px-4 text-right tabular-nums text-[#737D75]">{r.tahunPerolehan || "-"}</td>
@@ -355,13 +348,6 @@ export default function IrrigatorPage() {
               )}
             </tbody>
           </table>
-        </div>
-        <div className="flex items-center justify-between px-4 py-3 border-t border-[#E3EBE3] text-xs text-[#737D75]">
-          <span>Total {total} unit | Halaman {page} dari {totalPages}</span>
-          <div className="flex gap-2">
-            <button type="button" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className="rounded-md border border-[#E3EBE3] px-3 py-1 disabled:opacity-40 cursor-pointer">Sebelumnya</button>
-            <button type="button" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)} className="rounded-md border border-[#E3EBE3] px-3 py-1 disabled:opacity-40 cursor-pointer">Berikutnya</button>
-          </div>
         </div>
       </div>
 

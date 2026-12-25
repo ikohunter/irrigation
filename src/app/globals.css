@@ -100,3 +100,21 @@ html.dark .hover\:bg-\[\#E8F5E9\]:hover,
 html.dark .hover\:bg-\[\#E8F5E9\]\/60:hover {
   background-color: #22382A !important;
 }
+
+/* Garis pembatas jelas untuk setiap baris dan kolom pada seluruh tabel */
+@layer base {
+  table td {
+    border: 1px solid #C8D7CC;
+  }
+  table thead th {
+    border: 1px solid #2B7A46;
+  }
+}
+
+html.dark table td {
+  border-color: #2A3D31;
+}
+
+html.dark table thead th {
+  border-color: #2B7A46;
+}

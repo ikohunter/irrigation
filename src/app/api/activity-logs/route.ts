@@ -7,7 +7,7 @@ export async function GET() {
       user: { select: { name: true, username: true } },
     },
     orderBy: { createdAt: "desc" },
-    take: 50,
+    take: 250,
   });
 
   return NextResponse.json({ data: logs });

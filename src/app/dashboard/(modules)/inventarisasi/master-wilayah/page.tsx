@@ -216,52 +216,46 @@ export default function MasterWilayahPage() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="flex flex-col h-[calc(100dvh-82px)] sm:h-[calc(100dvh-90px)] overflow-hidden">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-[#E8F5E9] px-2.5 py-0.5 text-[11px] font-semibold text-[#145E2E] mb-1.5">
-            <MapPin className="h-3.5 w-3.5" />
-            <span>Otoritas Admin Master</span>
-          </div>
-          <h1 className="text-2xl font-bold text-[#26352A]">
+      <div className="shrink-0 -mx-2.5 sm:-mx-4 lg:-mx-5 px-2.5 sm:px-4 lg:px-5 pb-2.5 mb-2.5 bg-[#F6FAF6] border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div className="min-w-0">
+          <h1 className="text-lg sm:text-xl font-bold text-[#26352A] truncate">
             Master Wilayah &amp; Kode Lokasi Irigasi
           </h1>
-          <p className="text-xs text-[#737D75] mt-0.5">
-            Kelola (tambah, edit, dan hapus) data wilayah serta kode lokasi untuk Admin, FS Lakop,
-            FS Kijung, dan FS Divisi 2.
+          <p className="hidden md:block text-xs sm:text-sm text-[#737D75] truncate">
+            Kelola (tambah, edit, dan hapus) data wilayah serta kode lokasi untuk Admin, FS Lakop, FS Kijung, dan FS Divisi 2.
           </p>
         </div>
 
         <button
           type="button"
           onClick={openAddModal}
-          className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#1B7A3D] hover:bg-[#145E2E] text-white px-4 py-2.5 text-xs font-semibold transition cursor-pointer"
+          className="inline-flex items-center justify-center gap-1.5 rounded-md bg-[#1B7A3D] hover:bg-[#145E2E] text-white px-3 py-1.5 text-xs font-semibold transition cursor-pointer shrink-0 self-start sm:self-auto"
         >
-          <Plus className="h-4 w-4" />
+          <Plus className="h-3.5 w-3.5" />
           <span>Tambah Wilayah &amp; Kode</span>
         </button>
       </div>
 
       {/* Ringkasan per FS (Klik untuk filter) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="shrink-0 grid grid-cols-2 lg:grid-cols-4 gap-2 mb-2.5">
         <button
           type="button"
           onClick={() => {
             setSelectedWilayahId("all");
             setSelectedKodeWilayah("all");
           }}
-          className={`text-left rounded-xl border p-4 transition cursor-pointer ${
+          className={`text-left rounded-xl border px-3 py-2 transition cursor-pointer ${
             selectedWilayahId === "all"
               ? "border-[#1B7A3D] bg-[#F2FAF4] shadow-xs"
               : "border-[#E3EBE3] bg-white hover:bg-[#FAFDFB]"
           }`}
         >
-          <p className="text-[11px] font-semibold text-[#737D75]">Semua FS (Admin Master)</p>
-          <p className="text-2xl font-bold text-[#145E2E] mt-1 tabular-nums">
+          <p className="text-[11px] font-semibold text-[#737D75] truncate">Semua FS (Admin)</p>
+          <p className="text-lg sm:text-xl font-bold text-[#145E2E] tabular-nums">
             {lokasiList.length}
           </p>
-          <p className="text-[11px] text-[#737D75] mt-0.5">Total kode lokasi terdaftar</p>
         </button>
 
         {wilayahList.map((w) => {
@@ -274,31 +268,30 @@ export default function MasterWilayahPage() {
                 setSelectedWilayahId(String(w.id));
                 setSelectedKodeWilayah("all");
               }}
-              className={`text-left rounded-xl border p-4 transition cursor-pointer ${
+              className={`text-left rounded-xl border px-3 py-2 transition cursor-pointer ${
                 active
                   ? "border-[#1B7A3D] bg-[#F2FAF4] shadow-xs"
                   : "border-[#E3EBE3] bg-white hover:bg-[#FAFDFB]"
               }`}
             >
-              <p className="text-[11px] font-semibold text-[#737D75]">FS {w.kode}</p>
-              <p className="text-2xl font-bold text-[#26352A] mt-1 tabular-nums">
+              <p className="text-[11px] font-semibold text-[#737D75] truncate">FS {w.kode}</p>
+              <p className="text-lg sm:text-xl font-bold text-[#26352A] tabular-nums">
                 {countsByWilayah.get(w.id) ?? 0}
               </p>
-              <p className="text-[11px] text-[#737D75] mt-0.5">{w.nama}</p>
             </button>
           );
         })}
       </div>
 
       {/* Filter Bar */}
-      <div className="bg-white rounded-xl border border-[#E3EBE3] p-4 flex flex-col sm:flex-row gap-3">
-        <div className="relative flex-1">
-          <Search className="h-4 w-4 text-[#737D75] absolute left-3 top-1/2 -translate-y-1/2" />
+      <div className="shrink-0 bg-white rounded-xl border border-[#E3EBE3] p-2.5 sm:p-3 mb-3 grid grid-cols-2 sm:flex gap-2">
+        <div className="relative col-span-2 sm:flex-1 min-w-0">
+          <Search className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#737D75] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari kode wilayah (W01-W07), kode lokasi, atau keterangan..."
-            className="w-full rounded-lg border border-[#E3EBE3] pl-9 pr-3 py-2 text-xs focus:outline-none focus:border-[#1B7A3D]"
+            placeholder="Cari kode wilayah (W01-W07) atau kode lokasi..."
+            className="w-full rounded-lg border border-[#E3EBE3] pl-8 sm:pl-9 pr-2.5 py-1.5 sm:py-2 text-xs focus:outline-none focus:border-[#1B7A3D]"
           />
         </div>
 
@@ -308,7 +301,7 @@ export default function MasterWilayahPage() {
             setSelectedWilayahId(e.target.value);
             setSelectedKodeWilayah("all");
           }}
-          className="rounded-lg border border-[#E3EBE3] px-3 py-2 text-xs bg-white"
+          className="w-full sm:w-auto rounded-lg border border-[#E3EBE3] px-2.5 sm:px-3 py-1.5 sm:py-2 text-xs bg-white"
         >
           <option value="all">Semua FS (Admin)</option>
           {wilayahList.map((w) => (
@@ -321,7 +314,7 @@ export default function MasterWilayahPage() {
         <select
           value={selectedKodeWilayah}
           onChange={(e) => setSelectedKodeWilayah(e.target.value)}
-          className="rounded-lg border border-[#E3EBE3] px-3 py-2 text-xs bg-white"
+          className="w-full sm:w-auto rounded-lg border border-[#E3EBE3] px-2.5 sm:px-3 py-1.5 sm:py-2 text-xs bg-white"
         >
           <option value="all">Semua Kode Wilayah</option>
           {availableKodeWilayah.map((kw) => (
@@ -333,17 +326,17 @@ export default function MasterWilayahPage() {
       </div>
 
       {/* Tabel Data Wilayah & Kode Lokasi */}
-      <div className="bg-white rounded-xl border border-[#E3EBE3] overflow-hidden shadow-2xs">
-        <div className="overflow-x-auto">
+      <div className="flex-1 min-h-0 flex flex-col bg-white rounded-xl border-[1.5px] border-[#8FA896] overflow-hidden shadow-2xs">
+        <div className="flex-1 min-h-0 overflow-auto">
           <table className="w-full text-left border-collapse text-xs">
-            <thead className="bg-[#145E2E] text-white">
+            <thead className="bg-[#145E2E] text-white sticky top-0 z-10">
               <tr>
-                <th className="py-3 px-4 w-12 text-right">No</th>
-                <th className="py-3 px-4">FS / Area</th>
-                <th className="py-3 px-4">Kode Wilayah</th>
-                <th className="py-3 px-4">Kode Lokasi</th>
-                <th className="py-3 px-4">Nama / Keterangan Lokasi</th>
-                <th className="py-3 px-4 text-right w-28">Aksi</th>
+                <th className="py-2.5 px-3 w-12 text-center whitespace-nowrap border border-[#2B7A46]">No</th>
+                <th className="py-2.5 px-3 text-center whitespace-nowrap border border-[#2B7A46]">FS / Area</th>
+                <th className="py-2.5 px-3 text-center whitespace-nowrap border border-[#2B7A46]">Kode Wilayah</th>
+                <th className="py-2.5 px-3 text-center whitespace-nowrap border border-[#2B7A46]">Kode Lokasi</th>
+                <th className="py-2.5 px-3 text-center whitespace-nowrap border border-[#2B7A46]">Nama / Keterangan Lokasi</th>
+                <th className="py-2.5 px-3 text-center whitespace-nowrap w-28 border border-[#2B7A46]">Aksi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E3EBE3]">
@@ -403,7 +396,7 @@ export default function MasterWilayahPage() {
             </tbody>
           </table>
         </div>
-        <div className="px-4 py-2.5 border-t border-[#E3EBE3] bg-[#FAFDFB] text-[11px] text-[#737D75] flex justify-between items-center">
+        <div className="shrink-0 px-4 py-2 border-t border-[#E3EBE3] bg-[#FAFDFB] text-[11px] text-[#737D75] flex justify-between items-center">
           <span>
             Menampilkan <strong className="text-[#26352A]">{filteredRows.length}</strong> dari{" "}
             <strong className="text-[#26352A]">{lokasiList.length}</strong> kode lokasi

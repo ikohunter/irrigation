@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { Plus, Download, FileText, Pencil, Trash2, X } from "lucide-react";
-import { InventarisasiTabs } from "@/components/inventarisasi/InventarisasiTabs";
+import { InventarisasiStickyHeader } from "@/components/inventarisasi/InventarisasiTabs";
 import { useToast } from "@/components/providers/AppProviders";
 import { useRequireAuthAction } from "@/hooks/useRequireAuthAction";
 import { exportToExcel, exportToPDF } from "@/lib/export-utils";
@@ -178,83 +178,79 @@ export default function PipaPage() {
   };
 
   return (
-    <div>
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
-        <div>
-          <h1 className="text-2xl font-bold text-[#26352A]">Inventarisasi Pipa Irigasi PG 1</h1>
-          <p className="text-sm text-[#737D75] mt-1">
-            Klasifikasi stok pipa Galvanis, HDPE, dan PE ROL EX IRRIGATOR (Good, Average, Poor, Reject).
-          </p>
-        </div>
-        <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 w-full sm:w-auto">
-          <button
-            type="button"
-            onClick={() =>
-              exportToExcel(
-                rows.map((r) => ({
-                  Area: r.wilayah.kode,
-                  "Jenis Pipa": r.jenisPipa,
-                  UoM: r.satuan,
-                  Good: r.good,
-                  Average: r.average,
-                  Poor: r.poor,
-                  Reject: r.reject,
-                  "Grand Total": r.good + r.average + r.poor + r.reject,
-                })),
-                "PipaIrigasi",
-                "inventarisasi-pipa-pg1"
-              )
-            }
-            className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#E3EBE3] bg-white px-3 py-2 text-xs font-semibold cursor-pointer"
-          >
-            <Download className="h-3.5 w-3.5 text-[#1B7A3D]" />
-            Excel
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              exportToPDF({
-                title: "Rekapitulasi Stok Pipa Irigasi – Estate PG 1",
-                headers: ["Area", "Jenis Pipa", "UoM", "Good", "Average", "Poor", "Reject", "Grand Total"],
-                rows: rows.map((r) => [
-                  r.wilayah.kode,
-                  r.jenisPipa,
-                  r.satuan,
-                  fmt(r.good),
-                  fmt(r.average),
-                  fmt(r.poor),
-                  fmt(r.reject),
-                  fmt(r.good + r.average + r.poor + r.reject),
-                ]),
-                fileName: "laporan-pipa-pg1",
-              })
-            }
-            className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#E3EBE3] bg-white px-3 py-2 text-xs font-semibold cursor-pointer"
-          >
-            <FileText className="h-3.5 w-3.5 text-[#1B7A3D]" />
-            PDF
-          </button>
-          {isAdmin && (
+    <div className="flex flex-col h-[calc(100dvh-82px)] sm:h-[calc(100dvh-90px)] overflow-hidden">
+      <InventarisasiStickyHeader
+        title="Inventarisasi Pipa Irigasi PG 1"
+        subtitle="Klasifikasi stok pipa Galvanis, HDPE, dan PE ROL EX IRRIGATOR (Good, Average, Poor, Reject)."
+        actions={
+          <>
             <button
               type="button"
-              onClick={openCreate}
-              className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#1B7A3D] hover:bg-[#145E2E] px-3.5 py-2 text-xs font-semibold text-white cursor-pointer"
+              onClick={() =>
+                exportToExcel(
+                  rows.map((r) => ({
+                    Area: r.wilayah.kode,
+                    "Jenis Pipa": r.jenisPipa,
+                    UoM: r.satuan,
+                    Good: r.good,
+                    Average: r.average,
+                    Poor: r.poor,
+                    Reject: r.reject,
+                    "Grand Total": r.good + r.average + r.poor + r.reject,
+                  })),
+                  "PipaIrigasi",
+                  "inventarisasi-pipa-pg1"
+                )
+              }
+              className="inline-flex items-center justify-center gap-1.5 rounded-md border border-[#E3EBE3] bg-white px-3 py-1.5 text-xs font-semibold cursor-pointer"
             >
-              <Plus className="h-4 w-4" />
-              Tambah Pipa
+              <Download className="h-3.5 w-3.5 text-[#1B7A3D]" />
+              Excel
             </button>
-          )}
-        </div>
-      </div>
+            <button
+              type="button"
+              onClick={() =>
+                exportToPDF({
+                  title: "Rekapitulasi Stok Pipa Irigasi – Estate PG 1",
+                  headers: ["Area", "Jenis Pipa", "UoM", "Good", "Average", "Poor", "Reject", "Grand Total"],
+                  rows: rows.map((r) => [
+                    r.wilayah.kode,
+                    r.jenisPipa,
+                    r.satuan,
+                    fmt(r.good),
+                    fmt(r.average),
+                    fmt(r.poor),
+                    fmt(r.reject),
+                    fmt(r.good + r.average + r.poor + r.reject),
+                  ]),
+                  fileName: "laporan-pipa-pg1",
+                })
+              }
+              className="inline-flex items-center justify-center gap-1.5 rounded-md border border-[#E3EBE3] bg-white px-3 py-1.5 text-xs font-semibold cursor-pointer"
+            >
+              <FileText className="h-3.5 w-3.5 text-[#1B7A3D]" />
+              PDF
+            </button>
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={openCreate}
+                className="inline-flex items-center justify-center gap-1.5 rounded-md bg-[#1B7A3D] hover:bg-[#145E2E] px-3 py-1.5 text-xs font-semibold text-white cursor-pointer"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Tambah Pipa
+              </button>
+            )}
+          </>
+        }
+      />
 
-      <InventarisasiTabs />
-
-      <div className="bg-white rounded-xl border border-[#E3EBE3] p-4 mb-5 flex flex-wrap gap-3">
+      <div className="shrink-0 bg-white rounded-xl border border-[#E3EBE3] p-2.5 sm:p-3 mb-3 grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
         <select
           value={isAreaUser ? String(userWilayahId) : filterWilayah}
           disabled={isAreaUser}
           onChange={(e) => setFilterWilayah(e.target.value)}
-          className="rounded-lg border border-[#E3EBE3] px-3 py-2 text-xs bg-white disabled:bg-[#F6FAF6] disabled:text-[#26352A] disabled:font-semibold"
+          className="w-full sm:w-auto rounded-lg border border-[#E3EBE3] px-2.5 sm:px-3 py-1.5 sm:py-2 text-xs bg-white disabled:bg-[#F6FAF6] disabled:text-[#26352A] disabled:font-semibold"
         >
           {!isAreaUser && <option value="">Semua Area</option>}
           {wilayahList
@@ -269,22 +265,22 @@ export default function PipaPage() {
         </select>
       </div>
 
-      <div className="bg-white rounded-xl border-[1.5px] border-[#8FA896] overflow-hidden mb-6">
-        <div className="overflow-x-auto">
+      <div className="flex-1 min-h-0 flex flex-col bg-white rounded-xl border-[1.5px] border-[#8FA896] overflow-hidden">
+        <div className="flex-1 min-h-0 overflow-auto">
           <table className="w-full text-left border-collapse text-xs">
-            <thead className="bg-[#145E2E] text-white">
+            <thead className="bg-[#145E2E] text-white sticky top-0 z-10">
               <tr>
-                <th className="py-3 px-4 font-semibold w-12 text-center border border-[#2B7A46]">No</th>
-                <th className="py-3 px-4 font-semibold border border-[#2B7A46]">Area</th>
-                <th className="py-3 px-4 font-semibold border border-[#2B7A46]">Jenis Pipa</th>
-                <th className="py-3 px-4 font-semibold border border-[#2B7A46]">UoM</th>
-                <th className="py-3 px-4 text-right font-semibold border border-[#2B7A46]">Good</th>
-                <th className="py-3 px-4 text-right font-semibold border border-[#2B7A46]">Average</th>
-                <th className="py-3 px-4 text-right font-semibold border border-[#2B7A46]">Poor</th>
-                <th className="py-3 px-4 text-right font-semibold border border-[#2B7A46]">Reject</th>
-                <th className="py-3 px-4 text-right font-semibold border border-[#2B7A46]">Grand Total</th>
-                <th className="py-3 px-4 text-right font-semibold border border-[#2B7A46]">Good-Average</th>
-                <th className="py-3 px-4 text-right font-semibold border border-[#2B7A46]">Aksi</th>
+                <th className="py-2.5 px-3 font-semibold w-12 text-center whitespace-nowrap border border-[#2B7A46]">No</th>
+                <th className="py-2.5 px-3 font-semibold text-center whitespace-nowrap border border-[#2B7A46]">Area</th>
+                <th className="py-2.5 px-3 font-semibold text-center whitespace-nowrap border border-[#2B7A46]">Jenis Pipa</th>
+                <th className="py-2.5 px-3 font-semibold text-center whitespace-nowrap border border-[#2B7A46]">UoM</th>
+                <th className="py-2.5 px-3 text-center font-semibold whitespace-nowrap border border-[#2B7A46]">Good</th>
+                <th className="py-2.5 px-3 text-center font-semibold whitespace-nowrap border border-[#2B7A46]">Average</th>
+                <th className="py-2.5 px-3 text-center font-semibold whitespace-nowrap border border-[#2B7A46]">Poor</th>
+                <th className="py-2.5 px-3 text-center font-semibold whitespace-nowrap border border-[#2B7A46]">Reject</th>
+                <th className="py-2.5 px-3 text-center font-semibold whitespace-nowrap border border-[#2B7A46]">Grand Total</th>
+                <th className="py-2.5 px-3 text-center font-semibold whitespace-nowrap border border-[#2B7A46]">Good-Average</th>
+                <th className="py-2.5 px-3 text-center font-semibold whitespace-nowrap border border-[#2B7A46]">Aksi</th>
               </tr>
             </thead>
             <tbody>
